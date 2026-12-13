@@ -27,7 +27,10 @@ export async function createInvite(teamId: string, email: string): Promise<Resul
     .insert({ team_id: teamId, email: address, invited_by: user.id })
     .select('token')
     .single();
-  if (error || !invite) return { error: tr.errors.not_owner };
+  if (error || !invite) {
+    if (error?.code === 'P0001') return { error: inviteErrorMessage(error.message) };
+    return { error: error?.code === '42501' ? tr.errors.not_owner : tr.errors.generic };
+  }
 
   const origin = siteUrl((await headers()).get('origin'));
   const { error: mailError } = await createMailerClient().auth.signInWithOtp({

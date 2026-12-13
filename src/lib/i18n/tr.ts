@@ -44,6 +44,9 @@ export const tr = {
       invite_revoked: 'Bu davet geri alınmış.',
       invite_used: 'Bu davet zaten kullanılmış.',
       invite_email_mismatch: 'Bu davet başka bir e-posta adresine gönderilmiş.',
+      invite_pending: 'Bu adrese gönderilmiş, hâlâ geçerli bir davet var.',
+      invite_already_member: 'Bu kişi zaten ekipte.',
+      invite_rate_limited: 'Bugün çok fazla davet gönderildi. Yarın tekrar dene.',
     } as Record<string, string>,
   },
   errors: {
