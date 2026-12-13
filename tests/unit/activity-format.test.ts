@@ -28,3 +28,9 @@ test('relative time in Turkish', () => {
   expect(relativeTime('2026-12-13T09:00:00Z', now)).toBe('3 saat önce');
   expect(relativeTime('2026-12-11T12:00:00Z', now)).toBe('2 gün önce');
 });
+
+test('recording and comment verbs', () => {
+  expect(formatActivity({ verb: 'recording_added', target }, 'Deniz')).toBe('Deniz, Gece Treni · Verse 2 bölümüne kayıt ekledi');
+  expect(formatActivity({ verb: 'recording_selected', target }, 'Deniz')).toBe('Deniz, Gece Treni · Verse 2 için bir kayıt seçti');
+  expect(formatActivity({ verb: 'comment_added', target }, 'Deniz')).toBe('Deniz, Gece Treni · Verse 2 bölümüne yorum yazdı');
+});
