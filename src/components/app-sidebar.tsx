@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { LogOut, Trash2 } from 'lucide-react';
 import { signOut } from '@/features/auth/actions';
 import { TeamSwitcher } from '@/components/team-switcher';
 import type { TeamContext } from '@/features/teams/queries';
@@ -20,6 +21,15 @@ export function AppSidebar({ ctx, members }: { ctx: TeamContext; members?: React
       </div>
       <TeamSwitcher currentId={ctx.team.id} teams={ctx.teams} />
       {members && <div className="flex-1">{members}</div>}
+      {ctx.isOwner && (
+        <Link
+          href={`/t/${ctx.team.id}/trash`}
+          className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 outline-none"
+        >
+          <Trash2 aria-hidden className="size-4" />
+          {tr.trash.title}
+        </Link>
+      )}
       <form action={signOut} className="mt-auto">
         <button
           type="submit"

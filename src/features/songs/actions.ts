@@ -132,3 +132,13 @@ export async function deleteLyric(lyricId: string): Promise<ActionResult> {
   if (!error && !data?.length) return { error: tr.errors.not_owner };
   return failure(error);
 }
+
+export async function restoreSong(songId: string): Promise<{ error?: 'limit' | 'expired' | 'generic' }> {
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc('restore_song', { p_song: songId });
+  refresh();
+  if (!error) return {};
+  if (error.message.includes('song_limit_reached')) return { error: 'limit' };
+  if (error.message.includes('trash_expired')) return { error: 'expired' };
+  return { error: 'generic' };
+}

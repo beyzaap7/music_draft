@@ -61,3 +61,23 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
     names: Object.fromEntries((profiles ?? []).map((p) => [p.id, p.display_name ?? ''])),
   };
 });
+
+export type TrashedSong = { id: string; title: string; deleted_at: string };
+
+/** Songs trashed within the last 30 days, newest first. */
+export async function listTrash(teamId: string): Promise<TrashedSong[]> {
+  const supabase = await createServerClient();
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const { data } = await supabase
+    .from('songs')
+    .select('id, title, deleted_at')
+    .eq('team_id', teamId)
+    .gt('deleted_at', since)
+    .order('deleted_at', { ascending: false });
+  return (data ?? []) as TrashedSong[];
+}
+
+/** Whole days left before a trashed song is purged. */
+export function daysLeft(deletedAt: string, now = Date.now()): number {
+  return Math.max(0, 30 - Math.floor((now - Date.parse(deletedAt)) / 86_400_000));
+}
