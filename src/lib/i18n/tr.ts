@@ -7,11 +7,15 @@ export const tr = {
     sendLink: 'Giriş bağlantısı gönder',
     linkSent: 'Bağlantı gönderildi. E-postanı kontrol et.',
     signOut: 'Çıkış yap',
+    invalidEmail: 'Geçerli bir e-posta adresi gir.',
+    linkError: 'Bağlantı geçersiz ya da süresi dolmuş. Yeni bağlantı iste.',
   },
   onboarding: {
     title: 'Ekibini kur',
     teamNameLabel: 'Ekip adı',
     create: 'Ekibi oluştur',
+    subtitle: 'Grubunun adını yaz; üyeleri sonra davet edebilirsin.',
+    nameRequired: 'Ekip adı boş olamaz.',
   },
   team: {
     team: 'Ekip',
@@ -20,6 +24,7 @@ export const tr = {
     newTeam: 'Yeni ekip',
     owner: 'Sahip',
     remove: 'Çıkar',
+    songsSoon: 'Şarkılar burada görünecek.',
   },
   invite: {
     inviteByEmail: 'E-posta ile davet et',
