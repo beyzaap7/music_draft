@@ -15,3 +15,49 @@ export const listSongs = cache(async (teamId: string): Promise<SongSummary[]> =>
     .order('created_at');
   return data ?? [];
 });
+
+export type LyricIdea = { id: string; body: string; is_selected: boolean; author_id: string; created_at: string };
+export type SectionDetail = {
+  id: string;
+  kind: string;
+  label: string | null;
+  position: number;
+  chords: string;
+  bars_per_chord: number;
+  created_by: string;
+  lyrics: LyricIdea[];
+};
+export type SongDetail = {
+  song: { id: string; title: string; key: string | null; bpm: number | null; status: string; deleted_at: string | null };
+  sections: SectionDetail[];
+  /** Display names of the team's members by user id. */
+  names: Record<string, string>;
+};
+
+/** One song with its sections and lyric ideas; null when the song is not in this team or not visible. */
+export const getSong = cache(async (teamId: string, songId: string): Promise<SongDetail | null> => {
+  if (!/^[0-9a-f-]{36}$/i.test(songId)) return null;
+  const supabase = await createServerClient();
+  const [{ data: song }, { data: sections }, { data: members }] = await Promise.all([
+    supabase.from('songs').select('id, title, key, bpm, status, deleted_at').eq('id', songId).eq('team_id', teamId).maybeSingle(),
+    supabase
+      .from('sections')
+      .select('id, kind, label, position, chords, bars_per_chord, created_by, lyric_ideas (id, body, is_selected, author_id, created_at)')
+      .eq('song_id', songId)
+      .order('position'),
+    supabase.from('team_members').select('user_id').eq('team_id', teamId),
+  ]);
+  if (!song) return null;
+  const ids = (members ?? []).map((m) => m.user_id);
+  const { data: profiles } = ids.length
+    ? await supabase.from('profiles').select('id, display_name').in('id', ids)
+    : { data: [] as { id: string; display_name: string | null }[] };
+  return {
+    song,
+    sections: (sections ?? []).map(({ lyric_ideas, ...s }) => ({
+      ...s,
+      lyrics: [...(lyric_ideas ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    })),
+    names: Object.fromEntries((profiles ?? []).map((p) => [p.id, p.display_name ?? ''])),
+  };
+});

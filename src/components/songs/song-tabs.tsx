@@ -72,7 +72,7 @@ export function SongTabs({ teamId, songs, limit }: { teamId: string; songs: Song
       {adding && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={inputId}>{tr.songs.titleLabel}</Label>
+            <Label htmlFor={inputId}>{tr.songs.newTitleLabel}</Label>
             <Input
               id={inputId}
               required
