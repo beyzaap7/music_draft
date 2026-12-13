@@ -49,6 +49,7 @@ export const tr = {
     } as Record<string, string>,
   },
   songs: {
+    listLabel: 'Şarkılar',
     newSong: 'Yeni şarkı',
     titleLabel: 'Şarkı adı',
     keyLabel: 'Ton',

@@ -43,3 +43,12 @@ export async function createTeam(page: Page, name: string) {
   await page.getByRole('button', { name: 'Ekibi oluştur' }).click();
   await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
 }
+
+/** Creates a song from the song tabs and waits for its page. */
+export async function createSong(page: Page, title: string) {
+  await page.getByRole('button', { name: 'Yeni şarkı' }).click();
+  await page.getByLabel('Şarkı adı').fill(title);
+  await page.getByRole('button', { name: 'Ekle' }).click();
+  await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}\/s\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('link', { name: title })).toBeVisible();
+}
