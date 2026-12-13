@@ -1,0 +1,59 @@
+# Deploy guide
+
+Production runs on **Vercel** (Next.js) and **Supabase cloud** (Postgres + Auth). Region: Frankfurt (`eu-central-1`).
+
+## 1. Database
+
+Either let the Supabase GitHub integration apply `supabase/migrations` on every push to `main`
+(Dashboard → Project Settings → Integrations → GitHub → enable "Deploy to production"), or push manually:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>   # asks for the database password
+npx supabase db push
+```
+
+Never change `teams.plan` from the app; set a team to pro by hand in the SQL editor:
+
+```sql
+update public.teams set plan = 'pro' where id = '<team-id>';
+```
+
+## 2. Auth settings (Dashboard → Authentication)
+
+- **URL Configuration**
+  - Site URL: `https://<vercel-domain>`
+  - Redirect URLs: `https://<vercel-domain>/**`
+- **Email Templates** — magic links must use the token-hash link so they work in any browser
+  (invites are opened on the invitee's device). Set both **Magic Link** and **Confirm signup**:
+  - Subject: `Giriş bağlantın`
+  - Body: copy `supabase/templates/magic_link.html`
+- **SMTP** — the built-in mailer allows only a few emails per hour. Before inviting the band,
+  configure a custom SMTP provider (e.g. Resend, Postmark) under Project Settings → Authentication → SMTP.
+
+## 3. Vercel
+
+1. Import the GitHub repository in Vercel (framework: Next.js, default build settings).
+2. Environment variables (Production and Preview):
+
+| Name | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → anon / publishable key |
+| `NEXT_PUBLIC_SITE_URL` | `https://<vercel-domain>` (used in email links) |
+
+No service-role key is needed by the app.
+
+## 4. Smoke test
+
+On the live URL: sign in with your email → create a team → invite a band member →
+they open the email, press "Katıl" and see the team in their sidebar.
+
+## Local development
+
+```bash
+npx supabase start          # needs Docker Desktop
+cp .env.local.example .env.local   # fill the anon key printed by `supabase start`
+npm run dev
+npm test && npm run test:db && npm run test:e2e
+```
