@@ -1,4 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 
@@ -86,3 +88,10 @@ export async function addSection(page: Page, kind: string) {
 }
 
 export const sectionRow = (page: Page, name: string) => page.getByTestId('section-row').filter({ has: page.getByRole('heading', { name, exact: true }) });
+
+/** Reads a variable from .env.local (Playwright does not load it). */
+export function localEnv(name: string): string {
+  const text = readFileSync(join(process.cwd(), '.env.local'), 'utf8');
+  const line = text.split(/\r?\n/).find((l) => l.startsWith(`${name}=`));
+  return line ? line.slice(name.length + 1).trim() : '';
+}

@@ -1,0 +1,97 @@
+'use server';
+
+import { refresh } from 'next/cache';
+import { createServerClient } from '@/lib/supabase/server';
+import { drainStorageCleanup } from '@/features/recordings/storage-cleanup';
+import type { TablesInsert } from '@/lib/supabase/database.types';
+
+const KNOWN_ERRORS = [
+  'storage_limit_reached', 'recording_too_large', 'recording_too_long', 'unsupported_format',
+  'song_trashed', 'upload_missing', 'not_author', 'not_ready', 'not_member', 'invalid_recording',
+];
+
+/** Maps a DB exception to its code (the RPCs raise the code as the message). */
+function code(message: string | undefined): string {
+  return KNOWN_ERRORS.find((c) => message?.includes(c)) ?? 'generic';
+}
+
+export async function beginRecording(input: {
+  sectionId: string;
+  sizeBytes: number;
+  durationSec: number;
+  mime: string;
+  label: string | null;
+}): Promise<{ id: string; path: string } | { error: string }> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc('begin_recording', {
+    p_section: input.sectionId,
+    p_size: input.sizeBytes,
+    p_duration: input.durationSec,
+    p_mime: input.mime,
+    p_label: input.label as string,
+  });
+  const row = Array.isArray(data) ? data[0] : null;
+  if (error || !row) return { error: code(error?.message) };
+  return { id: row.id, path: row.storage_path };
+}
+
+export async function finishRecording(id: string): Promise<{ error?: string }> {
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc('finish_recording', { p_id: id });
+  if (error) return { error: code(error.message) };
+  refresh();
+  return {};
+}
+
+export async function selectRecording(id: string, selected: boolean): Promise<{ error?: string }> {
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc('select_recording', { p_id: id, p_selected: selected });
+  if (error) return { error: code(error.message) };
+  refresh();
+  return {};
+}
+
+export async function deleteRecording(id: string): Promise<{ error?: string }> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from('recordings').delete().eq('id', id).select('id');
+  if (error) return { error: 'generic' };
+  if (!data?.length) return { error: 'not_author' };
+  try {
+    await drainStorageCleanup();
+  } catch (e) {
+    // The daily cron retries; the recording itself is already gone.
+    console.error('storage cleanup failed', e);
+  }
+  refresh();
+  return {};
+}
+
+export async function addComment(input: {
+  sectionId: string;
+  body: string;
+  recordingId?: string;
+  atSec?: number;
+}): Promise<{ error?: 'invalid' | 'generic' }> {
+  const body = input.body.trim();
+  if (!body || body.length > 2000) return { error: 'invalid' };
+  const atSec = input.recordingId && input.atSec !== undefined ? Math.min(600, Math.max(0, Math.round(input.atSec * 10) / 10)) : null;
+  const supabase = await createServerClient();
+  const { error } = await supabase.from('comments').insert({
+    section_id: input.sectionId,
+    body,
+    recording_id: input.recordingId ?? null,
+    at_sec: atSec,
+  } as TablesInsert<'comments'>);
+  if (error) return { error: 'generic' };
+  refresh();
+  return {};
+}
+
+export async function deleteComment(id: string): Promise<{ error?: string }> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from('comments').delete().eq('id', id).select('id');
+  if (error) return { error: 'generic' };
+  if (!data?.length) return { error: 'not_author' };
+  refresh();
+  return {};
+}
