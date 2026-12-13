@@ -36,3 +36,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 !.env.local.example
+/test-results/
+/playwright-report/

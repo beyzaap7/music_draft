@@ -34,6 +34,10 @@ export const tr = {
     pending: 'Bekleyen davetler',
     joinTitle: 'Ekibe katıl',
     join: 'Katıl',
+    joinTo: (team: string) => `${team} ekibine davet edildin.`,
+    mailFailed: 'Davet kaydedildi ama e-posta gönderilemedi. Biraz sonra tekrar dene.',
+    goHome: 'Ana sayfaya dön',
+    cancel: 'Vazgeç',
     errors: {
       invite_not_found: 'Davet bulunamadı.',
       invite_expired: 'Bu davetin süresi dolmuş. Ekip sahibinden yeni davet iste.',

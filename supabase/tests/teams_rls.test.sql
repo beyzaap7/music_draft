@@ -10,7 +10,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'other@example.com'),
   ('00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger@example.com');
 
-select is((select count(*)::int from public.profiles), 4, 'auth.users insert creates profiles');
+select is((select count(*)::int from public.profiles where id::text like '00000000-0000-0000-0000-0000000000a%'), 4, 'auth.users insert creates profiles');
 
 -- ===== Owner creates and edits a team =====
 set local role authenticated;
