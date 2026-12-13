@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "invites": {
+            "activity": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"id": number,"song_id": string | null,"target": NonNullable<Json>,"team_id": string,"verb": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"id"?: never,"song_id"?: string | null,"target"?: NonNullable<Json>,"team_id": string,"verb": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"id"?: never,"song_id"?: string | null,"target"?: NonNullable<Json>,"team_id"?: string,"verb"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activity_song_id_fkey"
+      columns: ["song_id"]
+isOneToOne: false
+      referencedRelation: "songs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invites": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string,"revoked_at": string | null,"team_id": string,"token": string
                   }
@@ -193,11 +219,17 @@ isOneToOne: false
 "peek_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
+"purge_trash":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "remove_member":
 { Args: { "p_team": string,"p_user": string }; Returns: undefined
                            },
 "restore_song":
 { Args: { "p_song": string }; Returns: undefined
+                           },
+"section_target":
+{ Args: { "p_section": string }; Returns: Json
                            },
 "select_lyric":
 { Args: { "p_lyric": string,"p_selected": boolean }; Returns: undefined

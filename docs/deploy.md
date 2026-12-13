@@ -13,6 +13,10 @@ npx supabase link --project-ref <project-ref>   # asks for the database password
 npx supabase db push
 ```
 
+The migrations enable `pg_cron` (daily purge of songs trashed over 30 days) and add the song
+tables to the `supabase_realtime` publication. If `db push` fails on `pg_cron`, enable it first under
+Dashboard → Database → Extensions, then push again.
+
 Never change `teams.plan` from the app; set a team to pro by hand in the SQL editor:
 
 ```sql
