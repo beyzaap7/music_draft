@@ -51,6 +51,12 @@ No service-role key is needed by the app.
 On the live URL: sign in with your email → create a team → invite a band member →
 they open the email, press "Katıl" and see the team in their sidebar.
 
+## Before opening sign-up to other bands
+
+- Set `NEXT_PUBLIC_CONTACT_EMAIL` (Vercel env + `.env.local`). It powers the "Bize yaz"
+  link in the song-limit dialog; while empty the link is hidden. Left empty on purpose
+  while only our own band uses the app.
+
 ## Local development
 
 ```bash
