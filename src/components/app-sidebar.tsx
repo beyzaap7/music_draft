@@ -6,8 +6,8 @@ import { TeamSwitcher } from '@/components/team-switcher';
 import type { TeamContext } from '@/features/teams/queries';
 import { tr } from '@/lib/i18n/tr';
 
-/** Dark side panel: team name, switcher, members slot, sign out. */
-export function AppSidebar({ ctx, members }: { ctx: TeamContext; members?: ReactNode }) {
+/** Dark side panel: team name, switcher, members and activity slots, trash link (owner), sign out. */
+export function AppSidebar({ ctx, members, activity }: { ctx: TeamContext; members?: ReactNode; activity?: ReactNode }) {
   return (
     <aside
       data-testid="sidebar"
@@ -20,7 +20,8 @@ export function AppSidebar({ ctx, members }: { ctx: TeamContext; members?: React
         </h1>
       </div>
       <TeamSwitcher currentId={ctx.team.id} teams={ctx.teams} />
-      {members && <div className="flex-1">{members}</div>}
+      {members && <div>{members}</div>}
+      {activity && <div className="flex-1">{activity}</div>}
       {ctx.isOwner && (
         <Link
           href={`/t/${ctx.team.id}/trash`}

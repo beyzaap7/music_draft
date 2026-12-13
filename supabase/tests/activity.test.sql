@@ -65,7 +65,7 @@ insert into public.songs (team_id, title, created_by, deleted_at) values
   ('20000000-0000-0000-0000-000000000001', 'Gone', '00000000-0000-0000-0000-0000000000b1', now() - interval '31 days'),
   ('20000000-0000-0000-0000-000000000001', 'Kept', '00000000-0000-0000-0000-0000000000b1', now() - interval '29 days');
 select public.purge_trash();
-select is((select string_agg(title, ',' order by title) from public.songs where deleted_at is not null), 'Kept', 'purge removes only songs trashed over 30 days');
+select is((select string_agg(title, ',' order by title) from public.songs where deleted_at is not null and team_id = '20000000-0000-0000-0000-000000000001'), 'Kept', 'purge removes only songs trashed over 30 days');
 select ok(exists (select 1 from cron.job where jobname = 'purge-trash'), 'purge-trash cron job scheduled');
 select is(
   (select string_agg(tablename, ',' order by tablename) from pg_publication_tables

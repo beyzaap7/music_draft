@@ -50,7 +50,7 @@ export async function createSong(page: Page, title: string) {
   await page.getByLabel('Yeni şarkının adı').fill(title);
   await page.getByRole('button', { name: 'Ekle', exact: true }).click();
   await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}\/s\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('link', { name: title })).toBeVisible();
+  await expect(page.getByRole('link', { exact: true, name: title })).toBeVisible();
 }
 
 /** Owner (with a team) and an invited member who joined, each in their own browser context. */

@@ -23,7 +23,7 @@ test('create songs up to the free limit; the fourth shows the limit dialog', asy
   await page.getByRole('button', { name: 'Ekle', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Şarkı sınırına ulaştın' })).toBeVisible();
   await page.getByRole('button', { name: 'Tamam' }).click();
-  await expect(page.getByRole('link', { name: 'Dördüncü' })).toHaveCount(0);
+  await expect(page.getByRole('link', { exact: true, name: 'Dördüncü' })).toHaveCount(0);
 });
 
 test('song fields and sections autosave and keep order', async ({ page }) => {
@@ -62,7 +62,7 @@ test('song fields and sections autosave and keep order', async ({ page }) => {
   await createSong(page, 'İkinci');
   await page.goto(songUrl);
   await sectionRow(page, 'Nakarat').getByLabel('Akorlar').fill('F G Am');
-  await page.getByRole('link', { name: 'İkinci' }).click();
+  await page.getByRole('link', { exact: true, name: 'İkinci' }).click();
   await expect(page).not.toHaveURL(songUrl);
   await page.goto(songUrl);
   await expect(sectionRow(page, 'Nakarat').getByLabel('Akorlar')).toHaveValue('F G Am');
@@ -118,7 +118,7 @@ test('strangers get 404; trashed songs show a notice', async ({ page, browser })
 
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Çöpe taşı' }).click();
-  await expect(page.getByRole('link', { name: 'Silinecek' })).toHaveCount(0);
+  await expect(page.getByRole('link', { exact: true, name: 'Silinecek' })).toHaveCount(0);
   await page.goto(songUrl);
   await expect(page.getByText('Bu şarkı çöpte.')).toBeVisible();
 });
@@ -180,29 +180,29 @@ test('trash: owner restores within the limit; members have no trash', async ({ b
   for (const t of ['A şarkısı', 'B şarkısı', 'C şarkısı']) await createSong(owner, t);
 
   const trash = async (title: string) => {
-    await owner.getByRole('link', { name: title }).click();
+    await owner.getByRole('link', { exact: true, name: title }).click();
     await expect(owner.getByLabel('Şarkı adı')).toHaveValue(title);
     owner.once('dialog', (d) => d.accept());
     await owner.getByRole('button', { name: 'Çöpe taşı' }).click();
-    await expect(owner.getByRole('link', { name: title })).toHaveCount(0);
+    await expect(owner.getByRole('link', { exact: true, name: title })).toHaveCount(0);
   };
 
   await trash('A şarkısı');
-  await owner.getByRole('link', { name: 'Çöp kutusu' }).click();
+  await owner.getByRole('link', { exact: true, name: 'Çöp kutusu' }).click();
   const row = owner.getByTestId('trash-row').filter({ hasText: 'A şarkısı' });
   await expect(row).toContainText('30 gün kaldı');
   await row.getByRole('button', { name: 'Geri al' }).click();
-  await expect(owner.getByRole('link', { name: 'A şarkısı' })).toBeVisible();
+  await expect(owner.getByRole('link', { exact: true, name: 'A şarkısı' })).toBeVisible();
   await expect(owner.getByText('Çöp kutusu boş.')).toBeVisible();
 
   await trash('A şarkısı');
   await createSong(owner, 'D şarkısı');
-  await owner.getByRole('link', { name: 'Çöp kutusu' }).click();
+  await owner.getByRole('link', { exact: true, name: 'Çöp kutusu' }).click();
   await owner.getByTestId('trash-row').filter({ hasText: 'A şarkısı' }).getByRole('button', { name: 'Geri al' }).click();
   await expect(owner.getByRole('dialog', { name: 'Şarkı sınırına ulaştın' })).toBeVisible();
 
   await member.goto(teamUrl);
-  await expect(member.getByRole('link', { name: 'Çöp kutusu' })).toHaveCount(0);
+  await expect(member.getByRole('link', { exact: true, name: 'Çöp kutusu' })).toHaveCount(0);
   expect((await member.goto(`${new URL(teamUrl).pathname}/trash`))?.status()).toBe(404);
 
   await owner.context().close();

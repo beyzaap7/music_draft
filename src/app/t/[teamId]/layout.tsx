@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { AppSidebar } from '@/components/app-sidebar';
 import { MemberList } from '@/components/member-list';
+import { ActivityFeed } from '@/components/activity-feed';
+import { RealtimeRefresher } from '@/features/realtime/realtime-refresher';
 import { getTeamContext } from '@/features/teams/queries';
 import { listSongs } from '@/features/songs/queries';
 import { SongTabs } from '@/components/songs/song-tabs';
@@ -15,7 +17,8 @@ export default async function TeamLayout({ children, params }: LayoutProps<'/t/[
 
   return (
     <div className="flex flex-1 flex-col md:flex-row">
-      <AppSidebar ctx={ctx} members={<MemberList ctx={ctx} />} />
+      <RealtimeRefresher teamId={teamId} />
+      <AppSidebar ctx={ctx} members={<MemberList ctx={ctx} />} activity={<ActivityFeed teamId={teamId} />} />
       <main className="flex-1 p-6">
         <SongTabs teamId={teamId} songs={songs} limit={limit} />
         {children}
