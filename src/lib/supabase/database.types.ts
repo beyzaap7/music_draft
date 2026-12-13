@@ -43,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lyric_ideas": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"id": string,"is_selected": boolean,"section_id": string,"team_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body": string,"created_at"?: string,"id"?: string,"is_selected"?: boolean,"section_id": string,"team_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"id"?: string,"is_selected"?: boolean,"section_id"?: string,"team_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lyric_ideas_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lyric_ideas_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "display_name": string | null,"id": string,"last_team_id": string | null
@@ -58,6 +84,52 @@ isOneToOne: false
                     {
       foreignKeyName: "profiles_last_team_fk"
       columns: ["last_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sections": {
+                  Row: {
+                    "bars_per_chord": number,"chords": string,"created_at": string,"created_by": string,"id": string,"kind": string,"label": string | null,"position": number,"song_id": string,"team_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by": string,"id"?: string,"kind": string,"label"?: string | null,"position": number,"song_id": string,"team_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"position"?: number,"song_id"?: string,"team_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sections_song_id_fkey"
+      columns: ["song_id"]
+isOneToOne: false
+      referencedRelation: "songs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sections_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"songs": {
+                  Row: {
+                    "bpm": number | null,"created_at": string,"created_by": string,"deleted_at": string | null,"deleted_by": string | null,"id": string,"key": string | null,"status": string,"team_id": string,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bpm"?: number | null,"created_at"?: string,"created_by": string,"deleted_at"?: string | null,"deleted_by"?: string | null,"id"?: string,"key"?: string | null,"status"?: string,"team_id": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "bpm"?: number | null,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"deleted_by"?: string | null,"id"?: string,"key"?: string | null,"status"?: string,"team_id"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "songs_team_id_fkey"
+      columns: ["team_id"]
 isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
@@ -115,14 +187,32 @@ isOneToOne: false
 "is_team_owner":
 { Args: { "team": string }; Returns: boolean
                            },
+"move_section":
+{ Args: { "p_dir": number,"p_section": string }; Returns: undefined
+                           },
 "peek_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
 "remove_member":
 { Args: { "p_team": string,"p_user": string }; Returns: undefined
                            },
+"restore_song":
+{ Args: { "p_song": string }; Returns: undefined
+                           },
+"select_lyric":
+{ Args: { "p_lyric": string,"p_selected": boolean }; Returns: undefined
+                           },
 "shares_team_with":
 { Args: { "other": string }; Returns: boolean
+                           },
+"song_is_trashed":
+{ Args: { "p_song": string }; Returns: boolean
+                           },
+"team_song_limit":
+{ Args: { "p_team": string }; Returns: number
+                           },
+"trash_song":
+{ Args: { "p_song": string }; Returns: undefined
                            }
           }
           Enums: {
