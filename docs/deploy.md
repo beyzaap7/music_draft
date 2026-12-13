@@ -24,6 +24,8 @@ update public.teams set plan = 'pro' where id = '<team-id>';
 - **URL Configuration**
   - Site URL: `https://<vercel-domain>`
   - Redirect URLs: `https://<vercel-domain>/**`
+  - The Site URL must be exactly the same origin as `NEXT_PUBLIC_SITE_URL` (same scheme, same `www` or no `www`).
+    Otherwise the invite token is dropped after sign-in and the invitee lands on onboarding instead of the invite page.
 - **Email Templates** — magic links must use the token-hash link so they work in any browser
   (invites are opened on the invitee's device). Set both **Magic Link** and **Confirm signup**:
   - Subject: `Giriş bağlantın`
