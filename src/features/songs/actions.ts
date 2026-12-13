@@ -107,3 +107,28 @@ export async function trashSong(songId: string): Promise<ActionResult> {
   refresh();
   return failure(error);
 }
+
+export async function addLyric(sectionId: string, body: string): Promise<ActionResult> {
+  const v = validateField('lyric_ideas', 'body', body);
+  if (!v.ok) return { error: v.error };
+  const supabase = await createServerClient();
+  // team_id and author_id are filled by a DB trigger.
+  const { error } = await supabase.from('lyric_ideas').insert({ section_id: sectionId, body: v.value } as TablesInsert<'lyric_ideas'>);
+  refresh();
+  return failure(error);
+}
+
+export async function selectLyric(lyricId: string, selected: boolean): Promise<ActionResult> {
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc('select_lyric', { p_lyric: lyricId, p_selected: selected });
+  refresh();
+  return failure(error);
+}
+
+export async function deleteLyric(lyricId: string): Promise<ActionResult> {
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.from('lyric_ideas').delete().eq('id', lyricId).select('id');
+  refresh();
+  if (!error && !data?.length) return { error: tr.errors.not_owner };
+  return failure(error);
+}

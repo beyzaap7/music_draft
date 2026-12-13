@@ -122,3 +122,55 @@ test('strangers get 404; trashed songs show a notice', async ({ page, browser })
   await page.goto(songUrl);
   await expect(page.getByText('Bu şarkı çöpte.')).toBeVisible();
 });
+
+test('lyric ideas: add, select one, permissions', async ({ browser }) => {
+  const { owner, member } = await setupTeamWithMember(browser, 'Söz Grubu');
+  await createSong(owner, 'Sözlü Şarkı');
+  await addSection(owner, 'verse');
+  const verse = sectionRow(owner, 'Verse');
+  const ideas = verse.getByTestId('lyric-idea');
+
+  for (const body of ['Birinci fikir', 'İkinci fikir']) {
+    await verse.getByRole('button', { name: 'Söz fikri ekle' }).click();
+    await verse.getByLabel('Söz fikri').fill(body);
+    await verse.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(ideas.filter({ hasText: body })).toHaveCount(1);
+  }
+
+  await ideas.filter({ hasText: 'İkinci fikir' }).getByRole('button', { name: 'Seçilen yap' }).click();
+  await owner.reload();
+  await expect(ideas.first()).toContainText('İkinci fikir');
+  await expect(ideas.first().getByText('Seçilen', { exact: true })).toBeVisible();
+
+  await ideas.filter({ hasText: 'Birinci fikir' }).getByRole('button', { name: 'Seçilen yap' }).click();
+  await expect(ideas.filter({ has: owner.getByText('Seçilen', { exact: true }) })).toHaveCount(1);
+  await expect(ideas.filter({ has: owner.getByText('Seçilen', { exact: true }) })).toContainText('Birinci fikir');
+
+  // Member: can select and add, cannot edit or delete the owner's ideas.
+  await member.goto(owner.url());
+  const mVerse = sectionRow(member, 'Verse');
+  const ownerIdea = mVerse.getByTestId('lyric-idea').filter({ hasText: 'İkinci fikir' });
+  await expect(ownerIdea.getByRole('button', { name: 'Sil' })).toHaveCount(0);
+  await expect(ownerIdea.getByRole('button', { name: 'Düzenle' })).toHaveCount(0);
+  await ownerIdea.getByRole('button', { name: 'Seçilen yap' }).click();
+  await expect(mVerse.getByTestId('lyric-idea').first()).toContainText('İkinci fikir');
+  await mVerse.getByRole('button', { name: 'Söz fikri ekle' }).click();
+  await mVerse.getByLabel('Söz fikri').fill('Üyenin fikri');
+  await mVerse.getByRole('button', { name: 'Kaydet' }).click();
+  const own = mVerse.getByTestId('lyric-idea').filter({ hasText: 'Üyenin fikri' });
+  await own.getByRole('button', { name: 'Düzenle' }).click();
+  await own.getByRole('textbox', { name: 'Söz' }).fill('Üyenin fikri, düzeltilmiş');
+  await own.getByRole('textbox', { name: 'Söz' }).press('Tab');
+  await settle(member);
+  await member.reload();
+  await expect(mVerse.getByTestId('lyric-idea').filter({ hasText: 'Üyenin fikri, düzeltilmiş' })).toHaveCount(1);
+
+  // Owner deletes the member's idea.
+  await owner.reload();
+  owner.once('dialog', (d) => d.accept());
+  await ideas.filter({ hasText: 'Üyenin fikri' }).getByRole('button', { name: 'Sil' }).click();
+  await expect(ideas.filter({ hasText: 'Üyenin fikri' })).toHaveCount(0);
+
+  await owner.context().close();
+  await member.context().close();
+});

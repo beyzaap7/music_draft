@@ -88,6 +88,10 @@ export const tr = {
   },
   lyrics: {
     add: 'Söz fikri ekle',
+    ideaLabel: 'Söz fikri',
+    edit: 'Düzenle',
+    done: 'Bitti',
+    confirmDelete: 'Bu söz fikri silinecek. Emin misin?',
     placeholder: 'Söz fikrini yaz…',
     save: 'Kaydet',
     select: 'Seçilen yap',

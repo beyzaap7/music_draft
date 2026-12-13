@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { addSection } from '@/features/songs/actions';
 import type { SongDetail } from '@/features/songs/queries';
 import { SectionRow } from '@/components/songs/section-row';
+import { LyricIdeas } from '@/components/songs/lyric-ideas';
 import { Button } from '@/components/ui/button';
 import { SECTION_KINDS } from '@/lib/field-rules';
 import { tr } from '@/lib/i18n/tr';
@@ -35,6 +36,7 @@ export function SectionTable({ detail, userId, isOwner }: { detail: SongDetail; 
             isFirst={i === 0}
             isLast={i === sections.length - 1}
             canDelete={isOwner || s.created_by === userId}
+            lyrics={<LyricIdeas sectionId={s.id} lyrics={s.lyrics} names={detail.names} userId={userId} isOwner={isOwner} />}
           />
         ))}
       </ol>
