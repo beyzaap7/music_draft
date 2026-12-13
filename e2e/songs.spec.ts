@@ -208,3 +208,47 @@ test('trash: owner restores within the limit; members have no trash', async ({ b
   await owner.context().close();
   await member.context().close();
 });
+
+test('typing during an in-flight save and leaving still saves everything', async ({ page }) => {
+  await signIn(page, uniqueEmail('inflight'));
+  await createTeam(page, 'Uçuş Grubu');
+  await createSong(page, 'Yavaş');
+  const songUrl = page.url();
+  await addSection(page, 'verse');
+  await createSong(page, 'Diğer');
+  await page.goto(songUrl);
+  // Slow down server actions so the second edit lands while the first save is in flight.
+  await page.route('**/*', async (route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  const chords = sectionRow(page, 'Verse').getByLabel('Akorlar');
+  await chords.fill('Am');
+  await expect(page.getByText('Kaydediliyor…')).toBeVisible();
+  await chords.fill('Am G');
+  await page.getByRole('link', { exact: true, name: 'Diğer' }).click();
+  await expect(page).not.toHaveURL(songUrl);
+  await page.unrouteAll({ behavior: 'wait' });
+  await page.waitForTimeout(4000);
+  await page.goto(songUrl);
+  await expect(sectionRow(page, 'Verse').getByLabel('Akorlar')).toHaveValue('Am G');
+});
+
+test('a long Turkish lyric idea can be edited', async ({ page }) => {
+  await signIn(page, uniqueEmail('longlyric'));
+  await createTeam(page, 'Uzun Söz Grubu');
+  await createSong(page, 'Uzun');
+  await addSection(page, 'verse');
+  const verse = sectionRow(page, 'Verse');
+  const long = 'ş'.repeat(3990);
+  await verse.getByRole('button', { name: 'Söz fikri ekle' }).click();
+  await verse.getByLabel('Söz fikri').fill(long);
+  await verse.getByRole('button', { name: 'Kaydet' }).click();
+  const idea = verse.getByTestId('lyric-idea');
+  await idea.getByRole('button', { name: 'Düzenle' }).click();
+  await idea.getByRole('textbox', { name: 'Söz' }).fill(long + ' son');
+  await idea.getByRole('textbox', { name: 'Söz' }).press('Tab');
+  await settle(page);
+  await page.reload();
+  await expect(verse.getByTestId('lyric-idea')).toContainText(' son');
+});

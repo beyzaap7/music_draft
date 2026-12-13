@@ -114,6 +114,7 @@ export const tr = {
     saving: 'Kaydediliyor…',
     saved: 'Kaydedildi',
     saveError: 'Kaydedilemedi, tekrar deneniyor',
+    gone: 'Bu alan artık kaydedilemiyor (silinmiş ya da yetkin yok). Yazdığın metin burada duruyor; kopyalayabilirsin.',
   },
   limit: {
     title: 'Şarkı sınırına ulaştın',

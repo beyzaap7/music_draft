@@ -1,7 +1,7 @@
 -- pgTAP tests for songs, sections, lyric ideas: permissions, song limit, trash.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(54);
 
 -- Fixtures (as postgres): owner a1, members a2 + a3, stranger a4; free team T.
 insert into auth.users (id, instance_id, aud, role, email) values
@@ -116,6 +116,25 @@ select is((select count(*)::int from public.lyric_ideas where body = 'L1b'), 1, 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 delete from public.lyric_ideas where body = 'L1b';
 select is((select count(*)::int from public.lyric_ideas where body = 'L1b'), 0, 'owner deletes any lyric');
+
+-- ===== Section with someone else's lyric cannot be deleted by a non-owner =====
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+insert into public.sections (song_id, kind) select id, 'outro' from public.songs where title = 'S2';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+insert into public.lyric_ideas (section_id, body) select id, 'kept' from public.sections where kind = 'outro';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+select throws_ok($$ delete from public.sections where kind = 'outro' $$, 'P0001', 'section_has_others_lyrics', 'creator cannot delete a section holding others'' lyrics');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+select lives_ok($$ delete from public.sections where kind = 'outro' $$, 'owner can delete it');
+
+-- ===== save_field compare-and-set =====
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+select is(public.save_field('songs', (select id from public.songs where title = 'S2'), 'bpm', null, '100') ->> 'status', 'saved', 'save_field saves when expected matches');
+select is(public.save_field('songs', (select id from public.songs where title = 'S2'), 'bpm', null, '90'),
+  jsonb_build_object('status', 'conflict', 'current', '100', 'updated_by', '00000000-0000-0000-0000-0000000000a2'), 'save_field reports conflict with current value');
+select is(public.save_field('songs', gen_random_uuid(), 'title', 'a', 'b') ->> 'status', 'missing', 'save_field reports missing row');
+select throws_ok($$ select public.save_field('songs', gen_random_uuid(), 'deleted_at', null, 'now') $$, 'P0001', 'field_not_editable', 'save_field rejects other fields');
+select is(public.save_field('lyric_ideas', (select id from public.lyric_ideas where body = 'L2'), 'body', 'L2', 'x') ->> 'status', 'conflict', 'save_field obeys RLS (non-author)');
 
 select * from finish();
 rollback;

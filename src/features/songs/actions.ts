@@ -28,13 +28,17 @@ export type SaveFieldInput = { table: EditableTable; id: string; field: string; 
 export type SaveFieldResult =
   | { status: 'saved'; value: string }
   | { status: 'conflict'; current: string; by: string | null }
+  /** Row deleted or no longer writable by this user: retrying will not help. */
+  | { status: 'gone' }
   | { status: 'error'; message?: string };
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const asParam = (v: FieldValue) => (v === null ? null : String(v));
 
 /**
- * Compare-and-set of one field: writes `next` only if the field still holds `expected`.
- * Otherwise reports the current value and who changed the row last, so nothing is overwritten silently.
+ * Compare-and-set of one field (DB function save_field): writes `next` only if the field still holds
+ * `expected`. Otherwise reports the current value and who changed the row last, so nothing is
+ * overwritten silently.
  */
 export async function saveField(input: SaveFieldInput): Promise<SaveFieldResult> {
   const next = validateField(input.table, input.field, input.next);
@@ -43,26 +47,27 @@ export async function saveField(input: SaveFieldInput): Promise<SaveFieldResult>
   const expected: FieldValue = exp.ok ? exp.value : input.expected;
 
   const supabase = await createServerClient();
-  let q = supabase
-    .from(input.table)
-    .update({ [input.field]: next.value } as never)
-    .eq('id', input.id);
-  q = expected === null ? q.is(input.field as never, null) : q.eq(input.field as never, expected as never);
-  const { data, error } = await q.select('id');
-  if (error) return { status: 'error' };
-  if (data && data.length === 1) return { status: 'saved', value: asText(next.value) };
+  const { data, error } = await supabase.rpc('save_field', {
+    p_table: input.table,
+    p_id: input.id,
+    p_field: input.field,
+    // Generated types mark these as non-null; the function treats null as SQL NULL.
+    p_expected: asParam(expected) as string,
+    p_next: asParam(next.value) as string,
+  });
+  if (error || !data) return { status: 'error' };
+  const res = data as { status: string; current?: string | null; updated_by?: string | null };
+  if (res.status === 'saved') return { status: 'saved', value: asText(next.value) };
+  if (res.status === 'missing') return { status: 'gone' };
 
-  const { data: row } = await supabase.from(input.table).select('*').eq('id', input.id).maybeSingle();
-  if (!row) return { status: 'error' };
-  const r = row as Record<string, unknown>;
-  const current = asText(r[input.field]);
+  const current = asText(res.current);
   if (current === asText(next.value)) return { status: 'saved', value: current };
-  // The value did not change but the update was refused: not allowed (e.g. song in trash).
-  if (current === asText(expected)) return { status: 'error' };
+  // The value did not change but the update was refused: no longer allowed (e.g. song in trash).
+  if (current === asText(expected)) return { status: 'gone' };
 
   let by: string | null = null;
-  if (typeof r.updated_by === 'string') {
-    const { data: p } = await supabase.from('profiles').select('display_name').eq('id', r.updated_by).maybeSingle();
+  if (res.updated_by) {
+    const { data: p } = await supabase.from('profiles').select('display_name').eq('id', res.updated_by).maybeSingle();
     by = p?.display_name || null;
   }
   return { status: 'conflict', current, by };

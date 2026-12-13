@@ -44,3 +44,17 @@ test('error keeps the draft', () => {
   const s = autosaveReducer(autosaveReducer(idle, { type: 'edit', value: 'Dm' }), { type: 'error' });
   expect(s).toMatchObject({ draft: 'Dm', phase: 'error' });
 });
+
+test('own save echoed back normalized does not eat the trailing space being typed', () => {
+  let s = autosaveReducer(initialAutosave('Benim'), { type: 'edit', value: 'Benim ' });
+  s = autosaveReducer(s, { type: 'saveStart' });
+  s = autosaveReducer(s, { type: 'saved', value: 'Benim ', server: 'Benim' });
+  expect(autosaveReducer(s, { type: 'external', value: 'Benim' }).draft).toBe('Benim ');
+  expect(autosaveReducer(s, { type: 'external', value: 'Başka' })).toMatchObject({ draft: 'Başka', phase: 'idle' });
+});
+
+test('gone keeps the draft and stops in a terminal phase', () => {
+  const s = autosaveReducer(autosaveReducer(idle, { type: 'edit', value: 'Dm' }), { type: 'gone' });
+  expect(s).toMatchObject({ draft: 'Dm', phase: 'gone' });
+  expect(autosaveReducer(s, { type: 'external', value: 'X' }).draft).toBe('Dm');
+});
