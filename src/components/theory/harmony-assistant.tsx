@@ -5,31 +5,16 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { applyChords } from '@/features/songs/actions';
 import type { SectionDetail, SongDetail } from '@/features/songs/queries';
-import { toSectionInput } from '@/components/songs/section-table';
 import { ChordFitLine } from '@/components/theory/chord-fit-line';
 import { ListenButton } from '@/components/theory/listen-button';
 import { Button } from '@/components/ui/button';
-import { analyzeSong, defaultPair, estimateNote, type SectionInput, type TokenView } from '@/lib/theory/analyze';
+import { analyzeSong, contrastInput, defaultPair, estimateNote, sectionSuggestions, tokenViews, toSectionInput } from '@/lib/theory/analyze';
 import { applySuggestion } from '@/lib/theory/apply';
-import { knownChords, parseChordText, toTimeline } from '@/lib/theory/chords';
+import { toTimeline } from '@/lib/theory/chords';
 import { contrastScore, type Contrast } from '@/lib/theory/contrast';
-import { chordFit, keyLabel, type MusicKey } from '@/lib/theory/keys';
-import { canSuggestFrom, suggestFor, type Suggestion } from '@/lib/theory/suggest';
+import { keyLabel } from '@/lib/theory/keys';
+import { canSuggestFrom, type Suggestion } from '@/lib/theory/suggest';
 import { tr } from '@/lib/i18n/tr';
-
-const contrastInput = (s: SectionInput, chordsText = s.chords) => ({
-  chords: knownChords(parseChordText(chordsText)),
-  melodyRange: s.melodyRange,
-  rhythmDensity: s.rhythmDensity,
-});
-
-function tokensFor(chordsText: string, key: MusicKey | null): TokenView[] {
-  return parseChordText(chordsText).map((t) => {
-    if (!t.chord) return { raw: t.raw, fit: key ? 'unknown' : null, roman: null };
-    if (!key) return { raw: t.raw, fit: null, roman: null };
-    return { raw: t.raw, ...chordFit(t.chord, key) };
-  });
-}
 
 function ContrastLine({ c, parts }: { c: Contrast; parts?: boolean }) {
   if (c.score === null) return <p className="text-sm text-muted-foreground">{tr.theory.contrastNeedsChords}</p>;
@@ -71,9 +56,7 @@ export function HarmonyAssistant({ song, sections }: { song: SongDetail['song'];
   const target = byId(targetSel) ?? byId(defaults.targetId)!;
   // undefined = not chosen yet (use default); null = explicitly none.
   const compareChosen = compareSel === undefined ? defaults.compareId : compareSel;
-  const compare = compareChosen && compareChosen !== target.id ? byId(compareChosen) : undefined;
-  const compareFirst = compare ? (knownChords(parseChordText(compare.chords))[0] ?? null) : null;
-  const suggestions = suggestFor({ chordsText: target.chords, barsPerChord: target.barsPerChord }, analysis.key, compareFirst);
+  const { compare, suggestions } = sectionSuggestions(inputs, analysis.key, target.id, compareChosen ?? null)!;
 
   const { userKey, userKeyInvalid } = analysis;
   const note = estimateNote(analysis);
@@ -162,7 +145,7 @@ export function HarmonyAssistant({ song, sections }: { song: SongDetail['song'];
         suggestions.map((s) => (
           <article key={s.kind} className="flex flex-col gap-2 rounded-lg border p-3">
             <h3 className="font-medium">{kindTitle(s)}</h3>
-            <ChordFitLine tokens={tokensFor(s.chordsText, analysis.key)} />
+            <ChordFitLine tokens={tokenViews(s.chordsText, analysis.key)} />
             {compare && <ContrastLine c={contrastScore(contrastInput(target, s.chordsText), contrastInput(compare))} />}
             <div className="flex flex-wrap gap-2">
               <ListenButton timeline={toTimeline(s.chordsText, s.barsPerChord)} bpm={song.bpm} />

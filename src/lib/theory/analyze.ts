@@ -1,6 +1,9 @@
 import { knownChords, parseChordText } from '@/lib/theory/chords';
 import { chordFit, estimateKey, keyLabel, parseKey, type Fit, type KeyEstimate, type MusicKey } from '@/lib/theory/keys';
-import type { MelodyRange, RhythmDensity } from '@/lib/theory/contrast';
+import { contrastScore, type ContrastInput, type MelodyRange, type RhythmDensity } from '@/lib/theory/contrast';
+import { suggestFor, type Suggestion } from '@/lib/theory/suggest';
+import type { SectionDetail } from '@/features/songs/queries';
+import { tr } from '@/lib/i18n/tr';
 
 export type SectionInput = {
   id: string;
@@ -65,4 +68,55 @@ export function estimateNote(a: SongAnalysis): EstimateNote | null {
   if (!userKey) return { kind: 'estimate', label };
   const same = userKey.tonicPc === estimate.key.tonicPc && userKey.mode === estimate.key.mode;
   return same ? null : { kind: 'differs', label };
+}
+
+/** Section data in the theory engine's shape. */
+export function toSectionInput(s: SectionDetail): SectionInput {
+  return {
+    id: s.id,
+    name: s.label || tr.sections.kinds[s.kind] || s.kind,
+    kind: s.kind,
+    chords: s.chords,
+    barsPerChord: s.bars_per_chord,
+    melodyRange: s.melody_range as MelodyRange | null,
+    rhythmDensity: s.rhythm_density as RhythmDensity | null,
+  };
+}
+
+/** Contrast input of a section, optionally with other chord text (a suggestion). */
+export const contrastInput = (s: SectionInput, chordsText = s.chords): ContrastInput => ({
+  chords: knownChords(parseChordText(chordsText)),
+  melodyRange: s.melodyRange,
+  rhythmDensity: s.rhythmDensity,
+});
+
+/**
+ * Suggestions for a target section against an optional compare section. Shared by the panel and
+ * the AI flow, so the server explains exactly what the member sees.
+ */
+export function sectionSuggestions(
+  sections: SectionInput[],
+  key: MusicKey | null,
+  targetId: string,
+  compareId: string | null,
+): { target: SectionInput; compare: SectionInput | undefined; suggestions: Suggestion[] } | null {
+  const target = sections.find((s) => s.id === targetId);
+  if (!target) return null;
+  const compare = compareId && compareId !== target.id ? sections.find((s) => s.id === compareId) : undefined;
+  const compareFirst = compare ? (knownChords(parseChordText(compare.chords))[0] ?? null) : null;
+  return { target, compare, suggestions: suggestFor({ chordsText: target.chords, barsPerChord: target.barsPerChord }, key, compareFirst) };
+}
+
+/** Contrast score of a suggestion against the compare section, or null. */
+export function suggestionContrast(target: SectionInput, compare: SectionInput | undefined, chordsText: string): number | null {
+  return compare ? contrastScore(contrastInput(target, chordsText), contrastInput(compare)).score : null;
+}
+
+/** Fit chips for any chord text against a key (null key → no judgement). */
+export function tokenViews(chordsText: string, key: MusicKey | null): TokenView[] {
+  return parseChordText(chordsText).map((t) => {
+    if (!t.chord) return { raw: t.raw, fit: key ? 'unknown' : null, roman: null };
+    if (!key) return { raw: t.raw, fit: null, roman: null };
+    return { raw: t.raw, ...chordFit(t.chord, key) };
+  });
 }
