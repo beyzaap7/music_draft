@@ -11,6 +11,9 @@ import type { UploadTarget } from '@/components/recordings/file-upload-button';
 import type { PlanLimits } from '@/lib/plans';
 import { tr } from '@/lib/i18n/tr';
 
+/** Wall clock for elapsed time (kept outside the component: only called from event handlers). */
+const clock = () => Date.now();
+
 type Session = {
   takeId: string;
   recorder: MediaRecorder;
@@ -52,7 +55,7 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
     const takeId = await createTake({ ...target, mime, label: null });
     liveTakes.add(takeId);
     const recorder = new MediaRecorder(stream, { mimeType: mime });
-    const startedAt = Date.now();
+    const startedAt = clock();
     const s: Session = {
       takeId,
       recorder,
@@ -61,7 +64,7 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
       writes: Promise.resolve(),
       wakeLock: null,
       tick: setInterval(() => {
-        const sec = (Date.now() - startedAt) / 1000;
+        const sec = (clock() - startedAt) / 1000;
         setElapsed(sec);
         if (sec >= limits.maxRecordingSec && recorder.state === 'recording') recorder.stop();
       }, 250),
@@ -90,7 +93,7 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
     setPhase('uploading');
     try {
       await s.writes;
-      const duration = Math.min(limits.maxRecordingSec, Math.max(0.1, Math.round((Date.now() - s.startedAt) / 100) / 10));
+      const duration = Math.min(limits.maxRecordingSec, Math.max(0.1, Math.round((clock() - s.startedAt) / 100) / 10));
       await finishTake(s.takeId, duration);
       liveTakes.delete(s.takeId);
       notifyTakesChanged();
