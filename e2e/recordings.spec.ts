@@ -90,3 +90,48 @@ test('record in the browser; a failed upload stays on the device until it is ret
   await page.reload();
   await expect(row.getByTestId('recording-item')).toHaveCount(2);
 });
+
+test('comments: linked to a moment of a recording, permissions', async ({ browser }) => {
+  const { owner, member } = await setupTeamWithMember(browser, 'Yorum Grubu');
+  await createSong(owner, 'Yorumlu');
+  await addSection(owner, 'verse');
+  await uploadRecording(owner, 'Verse');
+  const row = sectionRow(owner, 'Verse');
+  await expect(row.getByText('Henüz yorum yok.')).toBeVisible();
+
+  // Pausing the recording at 1 s offers to link the comment to that moment.
+  const audio = row.getByTestId('recording-item').first().locator('audio');
+  await audio.evaluate((a: HTMLAudioElement) => {
+    a.currentTime = 1;
+    a.dispatchEvent(new Event('pause'));
+  });
+  await expect(row.getByLabel('0:01 anına bağla')).toBeChecked();
+  await row.getByPlaceholder('Yorum yaz…').fill('girişi kısalt');
+  await row.getByRole('button', { name: 'Gönder' }).click();
+  const linked = row.getByTestId('comment').filter({ hasText: 'girişi kısalt' });
+  await expect(linked.getByRole('button', { name: 'Kayıt 1 · 0:01' })).toBeVisible();
+
+  await audio.evaluate((a: HTMLAudioElement) => (a.currentTime = 0));
+  await linked.getByRole('button', { name: 'Kayıt 1 · 0:01' }).click();
+  await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0.7);
+
+  // A plain comment has no time chip.
+  await row.getByLabel(/anına bağla/).uncheck();
+  await row.getByPlaceholder('Yorum yaz…').fill('nakarat güçlü');
+  await row.getByRole('button', { name: 'Gönder' }).click();
+  const plain = row.getByTestId('comment').filter({ hasText: 'nakarat güçlü' });
+  await expect(plain).toBeVisible();
+  await expect(plain.getByRole('button', { name: /Kayıt/ })).toHaveCount(0);
+
+  // Member cannot delete the owner's comment; the owner can delete the member's.
+  await member.goto(owner.url());
+  const memberRow = sectionRow(member, 'Verse');
+  await expect(memberRow.getByTestId('comment')).toHaveCount(2);
+  await expect(memberRow.getByRole('button', { name: 'Yorumu sil' })).toHaveCount(0);
+  await memberRow.getByPlaceholder('Yorum yaz…').fill('bence de');
+  await memberRow.getByRole('button', { name: 'Gönder' }).click();
+  await expect(memberRow.getByTestId('comment')).toHaveCount(3);
+  await owner.reload();
+  await row.getByTestId('comment').filter({ hasText: 'bence de' }).getByRole('button', { name: 'Yorumu sil' }).click();
+  await expect(row.getByTestId('comment')).toHaveCount(2);
+});
