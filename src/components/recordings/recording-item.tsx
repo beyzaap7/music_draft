@@ -7,6 +7,7 @@ import type { RecordingView } from '@/features/songs/queries';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/recording/media';
 import { tr } from '@/lib/i18n/tr';
+import { announceTeamChange } from '@/features/realtime/realtime-refresher';
 
 export type RecordingItemProps = {
   recording: RecordingView;
@@ -36,6 +37,7 @@ export const RecordingItem = forwardRef<HTMLAudioElement, RecordingItemProps>(fu
     startTransition(async () => {
       const res = await deleteRecording(recording.id);
       onError(res.error ? tr.errors.generic : null);
+      if (!res.error) announceTeamChange();
     });
   }
 

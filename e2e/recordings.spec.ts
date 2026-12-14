@@ -64,7 +64,7 @@ test('record in the browser; a failed upload stays on the device until it is ret
   await addSection(page, 'verse');
   const row = sectionRow(page, 'Verse');
 
-  await row.getByRole('button', { name: 'Kaydet' }).click();
+  await row.getByRole('button', { name: 'Kayıt al' }).click();
   await expect(row.getByText('Kayıt sürerken ekranı kilitleme.')).toBeVisible();
   await page.waitForTimeout(3000);
   await row.getByRole('button', { name: 'Durdur' }).click();
@@ -74,7 +74,7 @@ test('record in the browser; a failed upload stays on the device until it is ret
 
   // Upload fails: the take is kept locally and survives a reload.
   await page.route('**/storage/v1/object/recordings/**', (r) => r.abort());
-  await row.getByRole('button', { name: 'Kaydet' }).click();
+  await row.getByRole('button', { name: 'Kayıt al' }).click();
   await page.waitForTimeout(2000);
   await row.getByRole('button', { name: 'Durdur' }).click();
   await expect(page.getByTestId('pending-take')).toHaveCount(1);

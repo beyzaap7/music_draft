@@ -7,6 +7,7 @@ import type { CommentView } from '@/features/songs/queries';
 import { Button } from '@/components/ui/button';
 import { formatTime } from '@/lib/recording/media';
 import { tr } from '@/lib/i18n/tr';
+import { announceTeamChange } from '@/features/realtime/realtime-refresher';
 
 export type ActiveRecording = { id: string; title: string; time: number };
 
@@ -49,6 +50,7 @@ export function Comments({ sectionId, comments, names, userId, isOwner, active, 
     startTransition(async () => {
       const res = await deleteComment(id);
       setError(res.error ? tr.errors.generic : null);
+      if (!res.error) announceTeamChange();
     });
   }
 

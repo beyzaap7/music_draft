@@ -131,7 +131,7 @@ export const tr = {
   },
   recordings: {
     title: 'Kayıtlar',
-    record: 'Kaydet',
+    record: 'Kayıt al',
     stop: 'Durdur',
     upload: 'Dosya yükle',
     uploading: 'Gönderiliyor…',
