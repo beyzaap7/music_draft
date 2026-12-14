@@ -48,7 +48,7 @@ test('song fields and sections autosave and keep order', async ({ page }) => {
   await sectionRow(page, 'Verse').getByLabel('Akorlar').fill('Am F C G');
   await settle(page);
   await sectionRow(page, 'Verse').getByRole('button', { name: 'Aşağı taşı' }).click();
-  await expect(page.getByTestId('section-row').first().getByRole('heading')).toHaveText('Nakarat');
+  await expect(page.getByTestId('section-row').first().getByRole('heading', { level: 3 })).toHaveText('Nakarat');
 
   await page.reload();
   await expect(page.getByLabel('Şarkı adı')).toHaveValue('Gece Treni 2');
@@ -56,7 +56,7 @@ test('song fields and sections autosave and keep order', async ({ page }) => {
   await expect(page.getByLabel('BPM')).toHaveValue('92');
   await expect(page.getByLabel('Durum')).toHaveValue('demo');
   await expect(sectionRow(page, 'Verse').getByLabel('Akorlar')).toHaveValue('Am F C G');
-  await expect(page.getByTestId('section-row').first().getByRole('heading')).toHaveText('Nakarat');
+  await expect(page.getByTestId('section-row').first().getByRole('heading', { level: 3 })).toHaveText('Nakarat');
 
   // Typing and leaving right away (before the debounce) still saves.
   await createSong(page, 'İkinci');
