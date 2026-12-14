@@ -14,7 +14,8 @@ test('changes by one member appear for the other without reloading', async ({ br
   await expect(sectionRow(owner, 'Nakarat')).toBeVisible({ timeout: 5_000 });
 
   // Owner edits chords → member sees them; member's own unsaved text is kept.
-  const memberLabel = sectionRow(member, 'Nakarat').getByLabel('Bölüm adı');
+  // By position: once the label autosaves, the row is no longer titled "Nakarat".
+  const memberLabel = member.getByTestId('section-row').nth(1).getByLabel('Bölüm adı');
   await memberLabel.fill('Büyük nakarat');
   await sectionRow(owner, 'Verse').getByLabel('Akorlar').fill('Am G');
   await sectionRow(owner, 'Verse').getByLabel('Akorlar').press('Tab');
