@@ -17,6 +17,13 @@ The migrations enable `pg_cron` (daily purge of songs trashed over 30 days) and 
 tables to the `supabase_realtime` publication. If `db push` fails on `pg_cron`, enable it first under
 Dashboard → Database → Extensions, then push again.
 
+Every merge that adds a file to `supabase/migrations` needs this step again (or the GitHub
+integration). Plan 4 (theory engine) adds `20261214000007_section_tags.sql`: the section tag columns
+(`melody_range`, `rhythm_density`), the updated `save_field` and `apply_section_chords`. Deploying the app
+without it breaks song pages: the sections query selects the new columns, fails, and every song
+shows no sections; "Uygula" also fails. Check with
+`npx supabase migration list` that local and remote match.
+
 Never change `teams.plan` from the app; set a team to pro by hand in the SQL editor:
 
 ```sql

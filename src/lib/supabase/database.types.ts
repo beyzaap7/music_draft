@@ -181,14 +181,14 @@ isOneToOne: false
                   ]
                 },"sections": {
                   Row: {
-                    "bars_per_chord": number,"chords": string,"created_at": string,"created_by": string,"id": string,"kind": string,"label": string | null,"position": number,"song_id": string,"team_id": string,"updated_at": string,"updated_by": string | null
+                    "bars_per_chord": number,"chords": string,"created_at": string,"created_by": string,"id": string,"kind": string,"label": string | null,"melody_range": string | null,"position": number,"rhythm_density": string | null,"song_id": string,"team_id": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by": string,"id"?: string,"kind": string,"label"?: string | null,"position": number,"song_id": string,"team_id": string,"updated_at"?: string,"updated_by"?: string | null
+                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by": string,"id"?: string,"kind": string,"label"?: string | null,"melody_range"?: string | null,"position": number,"rhythm_density"?: string | null,"song_id": string,"team_id": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"position"?: number,"song_id"?: string,"team_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "bars_per_chord"?: number,"chords"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"melody_range"?: string | null,"position"?: number,"rhythm_density"?: string | null,"song_id"?: string,"team_id"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -281,6 +281,9 @@ isOneToOne: false
           Functions: {
             "accept_invite":
 { Args: { "p_token": string }; Returns: string
+                           },
+"apply_section_chords":
+{ Args: { "p_bars": number,"p_chords": string,"p_expected_bars": number,"p_expected_chords": string,"p_id": string }; Returns: Json
                            },
 "begin_recording":
 { Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {

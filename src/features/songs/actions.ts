@@ -73,6 +73,32 @@ export async function saveField(input: SaveFieldInput): Promise<SaveFieldResult>
   return { status: 'conflict', current, by };
 }
 
+export type ApplyChordsInput = { id: string; expectedChords: string; expectedBars: number; chords: string; bars: number };
+export type ApplyChordsResult = 'saved' | 'conflict' | 'gone' | 'error';
+
+/** Chords and bars per chord of a section, compare-and-set together (DB function apply_section_chords). */
+export async function applyChords(input: ApplyChordsInput): Promise<ApplyChordsResult> {
+  const chords = validateField('sections', 'chords', input.chords);
+  const bars = validateField('sections', 'bars_per_chord', String(input.bars));
+  if (!chords.ok || !bars.ok || typeof input.expectedChords !== 'string' || !Number.isInteger(input.expectedBars)) return 'error';
+
+  const supabase = await createServerClient();
+  const { data, error } = await supabase.rpc('apply_section_chords', {
+    p_id: input.id,
+    p_expected_chords: input.expectedChords,
+    p_expected_bars: input.expectedBars,
+    p_chords: chords.value as string,
+    p_bars: bars.value as number,
+  });
+  if (error || !data) return 'error';
+  const res = data as { status: string; chords?: string; bars?: number };
+  if (res.status === 'saved') return 'saved';
+  if (res.status === 'missing') return 'gone';
+  // Unchanged values but the update was refused: no longer allowed (e.g. song in trash).
+  if (res.chords === input.expectedChords && res.bars === input.expectedBars) return 'gone';
+  return 'conflict';
+}
+
 type ActionResult = { error?: string };
 
 function failure(error: { message: string } | null): ActionResult {

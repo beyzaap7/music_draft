@@ -1,15 +1,31 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useMemo, useState, useTransition } from 'react';
 import { Plus } from 'lucide-react';
 import { addSection } from '@/features/songs/actions';
-import type { SongDetail } from '@/features/songs/queries';
+import type { SectionDetail, SongDetail } from '@/features/songs/queries';
 import { SectionRow } from '@/components/songs/section-row';
 import { LyricIdeas } from '@/components/songs/lyric-ideas';
 import { SectionRecordings } from '@/components/recordings/section-recordings';
 import { Button } from '@/components/ui/button';
+import { ChordFitLine } from '@/components/theory/chord-fit-line';
+import { analyzeSong, type SectionInput } from '@/lib/theory/analyze';
+import type { MelodyRange, RhythmDensity } from '@/lib/theory/contrast';
 import { SECTION_KINDS } from '@/lib/field-rules';
 import { tr } from '@/lib/i18n/tr';
+
+/** Section data in the theory engine's shape. */
+export function toSectionInput(s: SectionDetail): SectionInput {
+  return {
+    id: s.id,
+    name: s.label || tr.sections.kinds[s.kind] || s.kind,
+    kind: s.kind,
+    chords: s.chords,
+    barsPerChord: s.bars_per_chord,
+    melodyRange: s.melody_range as MelodyRange | null,
+    rhythmDensity: s.rhythm_density as RhythmDensity | null,
+  };
+}
 
 /** Ordered sections of a song plus the "add section" control. */
 export function SectionTable({ detail, teamId, userId, isOwner }: { detail: SongDetail; teamId: string; userId: string; isOwner: boolean }) {
@@ -18,6 +34,7 @@ export function SectionTable({ detail, teamId, userId, isOwner }: { detail: Song
   const [pending, startTransition] = useTransition();
   const selectId = useId();
   const { sections } = detail;
+  const analysis = useMemo(() => analyzeSong(detail.song.key, sections.map(toSectionInput)), [detail.song.key, sections]);
 
   function add() {
     startTransition(async () => {
@@ -37,6 +54,7 @@ export function SectionTable({ detail, teamId, userId, isOwner }: { detail: Song
             isFirst={i === 0}
             isLast={i === sections.length - 1}
             canDelete={isOwner || s.created_by === userId}
+            chordFit={<ChordFitLine tokens={analysis.tokens[s.id] ?? []} />}
             lyrics={<LyricIdeas sectionId={s.id} lyrics={s.lyrics} names={detail.names} userId={userId} isOwner={isOwner} />}
             recordings={
               <SectionRecordings

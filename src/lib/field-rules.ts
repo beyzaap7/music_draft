@@ -33,8 +33,16 @@ const oneOf =
   (raw) =>
     values.includes(raw) ? ok(raw) : fail(tr.fields.invalid);
 
+/** Like oneOf, but '' unsets the field (null). */
+const optionalOneOf =
+  (values: readonly string[]): Rule =>
+  (raw) =>
+    raw === '' ? ok(null) : oneOf(values)(raw);
+
 export const SONG_STATUSES = ['idea', 'demo', 'ready'] as const;
 export const SECTION_KINDS = ['intro', 'verse', 'pre_chorus', 'chorus', 'bridge', 'outro', 'custom'] as const;
+export const MELODY_RANGES = ['narrow', 'medium', 'wide'] as const;
+export const RHYTHM_DENSITIES = ['sparse', 'medium', 'dense'] as const;
 
 const RULES: Record<EditableTable, Record<string, Rule>> = {
   songs: {
@@ -49,6 +57,8 @@ const RULES: Record<EditableTable, Record<string, Rule>> = {
     // Chords are free text: kept exactly as typed.
     chords: (raw) => (raw.length > 500 ? fail(tr.fields.tooLong(500)) : ok(raw)),
     bars_per_chord: intRange(1, 8, tr.fields.invalid, false),
+    melody_range: optionalOneOf(MELODY_RANGES),
+    rhythm_density: optionalOneOf(RHYTHM_DENSITIES),
   },
   lyric_ideas: {
     body: (raw) => {
