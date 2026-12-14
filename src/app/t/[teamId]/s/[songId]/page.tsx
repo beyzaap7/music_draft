@@ -5,6 +5,7 @@ import { getTeamContext } from '@/features/teams/queries';
 import { SongHeader } from '@/components/songs/song-header';
 import { SectionTable } from '@/components/songs/section-table';
 import { PendingTakes } from '@/components/recordings/pending-takes';
+import { FullSongPlayer } from '@/components/recordings/full-song-player';
 import { tr } from '@/lib/i18n/tr';
 
 export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[songId]'>) {
@@ -28,6 +29,7 @@ export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[son
   return (
     <>
       <SongHeader teamId={teamId} song={detail.song} isOwner={ctx.isOwner} />
+      <FullSongPlayer sections={detail.sections} />
       <PendingTakes songId={detail.song.id} />
       <SectionTable detail={detail} teamId={teamId} userId={ctx.userId} isOwner={ctx.isOwner} />
     </>

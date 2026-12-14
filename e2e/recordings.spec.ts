@@ -135,3 +135,24 @@ test('comments: linked to a moment of a recording, permissions', async ({ browse
   await row.getByTestId('comment').filter({ hasText: 'bence de' }).getByRole('button', { name: 'Yorumu sil' }).click();
   await expect(row.getByTestId('comment')).toHaveCount(2);
 });
+
+test('full song plays selected recordings in order and skips sections without one', async ({ page }) => {
+  await signIn(page, uniqueEmail('rec-full'));
+  await createTeam(page, 'Tam Şarkı');
+  await createSong(page, 'Baştan Sona');
+  await expect(page.getByRole('button', { name: 'Tam şarkıyı dinle' })).toBeDisabled();
+  await addSection(page, 'verse');
+  await addSection(page, 'bridge');
+  await addSection(page, 'chorus');
+  for (const name of ['Verse', 'Nakarat']) {
+    await uploadRecording(page, name);
+    await sectionRow(page, name).getByRole('button', { name: 'Seç', exact: true }).click();
+    await expect(sectionRow(page, name).getByText('Seçilen', { exact: true })).toBeVisible();
+  }
+
+  await page.getByRole('button', { name: 'Tam şarkıyı dinle' }).click();
+  await expect(page.getByText('Çalıyor: Verse')).toBeVisible();
+  await expect(page.getByText('Bridge: kayıt yok')).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText('Çalıyor: Nakarat')).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole('button', { name: 'Tam şarkıyı dinle' })).toBeVisible({ timeout: 8000 });
+});
