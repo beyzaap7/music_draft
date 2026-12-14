@@ -56,3 +56,37 @@ test('a non-audio file is rejected and nothing is listed', async ({ page }) => {
   await expect(row.getByTestId('recording-item')).toHaveCount(0);
   await expect(page.getByText('Gönderilmemiş kayıtlar')).toHaveCount(0);
 });
+
+test('record in the browser; a failed upload stays on the device until it is retried', async ({ page }) => {
+  await signIn(page, uniqueEmail('rec-mic'));
+  await createTeam(page, 'Mikrofon');
+  await createSong(page, 'Canlı');
+  await addSection(page, 'verse');
+  const row = sectionRow(page, 'Verse');
+
+  await row.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(row.getByText('Kayıt sürerken ekranı kilitleme.')).toBeVisible();
+  await page.waitForTimeout(3000);
+  await row.getByRole('button', { name: 'Durdur' }).click();
+  await expect(row.getByTestId('recording-item')).toHaveCount(1);
+  await expect(row.getByTestId('recording-item')).toContainText(/0:0[234]/);
+  await expect(page.getByText('Gönderilmemiş kayıtlar')).toHaveCount(0);
+
+  // Upload fails: the take is kept locally and survives a reload.
+  await page.route('**/storage/v1/object/recordings/**', (r) => r.abort());
+  await row.getByRole('button', { name: 'Kaydet' }).click();
+  await page.waitForTimeout(2000);
+  await row.getByRole('button', { name: 'Durdur' }).click();
+  await expect(page.getByTestId('pending-take')).toHaveCount(1);
+  await expect(page.getByTestId('pending-take')).toContainText('Verse');
+  await expect(row.getByTestId('recording-item')).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByTestId('pending-take')).toHaveCount(1);
+
+  await page.unroute('**/storage/v1/object/recordings/**');
+  await page.getByTestId('pending-take').getByRole('button', { name: 'Tekrar dene' }).click();
+  await expect(page.getByTestId('pending-take')).toHaveCount(0);
+  await expect(row.getByTestId('recording-item')).toHaveCount(2);
+  await page.reload();
+  await expect(row.getByTestId('recording-item')).toHaveCount(2);
+});

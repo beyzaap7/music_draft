@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { SectionDetail } from '@/features/songs/queries';
 import { RecordingItem } from '@/components/recordings/recording-item';
 import { FileUploadButton, type UploadTarget } from '@/components/recordings/file-upload-button';
+import { Recorder } from '@/components/recordings/recorder';
 import type { PlanLimits } from '@/lib/plans';
 import { tr } from '@/lib/i18n/tr';
 
@@ -42,6 +43,7 @@ export function SectionRecordings({ section, target, names, userId, isOwner, lim
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-2">
+        <Recorder target={target} limits={limits} onError={setError} />
         <FileUploadButton target={target} limits={limits} onError={setError} />
       </div>
       {error && (
