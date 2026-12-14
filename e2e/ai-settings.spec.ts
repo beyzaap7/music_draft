@@ -39,3 +39,18 @@ test('AI limit opens the Pro dialog', async ({ page }) => {
   await panel.getByRole('button', { name: 'AI ile açıkla' }).first().click();
   await expect(page.getByRole('dialog', { name: 'Bugünkü AI hakkı doldu' })).toBeVisible();
 });
+
+test('settings shows plan, usage and members', async ({ page }) => {
+  const email = uniqueEmail('settings');
+  await signIn(page, email);
+  await createTeam(page, 'Ayar Grubu');
+  await createSong(page, 'Tek Şarkı');
+  await page.getByTestId('sidebar').getByRole('link', { name: 'Ayarlar' }).click();
+  await expect(page.getByRole('heading', { name: 'Ekip ayarları' })).toBeVisible();
+  await expect(page.getByTestId('plan-name')).toHaveText('Ücretsiz');
+  await expect(page.getByTestId('usage-row').filter({ hasText: 'Şarkılar' })).toContainText('1/3');
+  await expect(page.getByTestId('usage-row').filter({ hasText: 'Depolama' })).toContainText('0.0 MB / 500 MB');
+  await expect(page.getByTestId('usage-row').filter({ hasText: 'AI (bugün)' })).toContainText('0/10');
+  await expect(page.getByRole('main').getByRole('region', { name: 'Üyeler' }).getByText('Sahip')).toBeVisible();
+  await expect(page.getByText(/sağlayıcı gönderilen akor ve sözleri eğitimde kullanabilir/)).toBeVisible();
+});
