@@ -49,6 +49,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "created_at": string,"day": string,"id": string,"status": string,"team_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"id"?: string,"status": string,"team_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"id"?: string,"status"?: string,"team_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"comments": {
                   Row: {
                     "at_sec": number | null,"author_id": string | null,"body": string,"created_at": string,"id": string,"recording_id": string | null,"section_id": string,"team_id": string
@@ -290,6 +310,9 @@ isOneToOne: false
               "id": string,"storage_path": string
             }[]
                            },
+"berlin_day":
+{ Args: { "ts": string }; Returns: string
+                           },
 "can_read_recording":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -298,6 +321,9 @@ isOneToOne: false
                            },
 "create_team":
 { Args: { "p_name": string }; Returns: string
+                           },
+"finish_ai_call":
+{ Args: { "p_id": string,"p_ok": boolean }; Returns: undefined
                            },
 "finish_recording":
 { Args: { "p_id": string }; Returns: undefined
@@ -323,6 +349,9 @@ isOneToOne: false
 "remove_member":
 { Args: { "p_team": string,"p_user": string }; Returns: undefined
                            },
+"reserve_ai_call":
+{ Args: { "p_team": string }; Returns: string
+                           },
 "restore_song":
 { Args: { "p_song": string }; Returns: undefined
                            },
@@ -344,6 +373,9 @@ isOneToOne: false
 "song_is_trashed":
 { Args: { "p_song": string }; Returns: boolean
                            },
+"team_ai_limit_internal":
+{ Args: { "p_team": string }; Returns: number
+                           },
 "team_song_limit":
 { Args: { "p_team": string }; Returns: number
                            },
@@ -355,6 +387,9 @@ isOneToOne: false
                            },
 "team_storage_used":
 { Args: { "p_exclude"?: string,"p_team": string }; Returns: number
+                           },
+"team_usage":
+{ Args: { "p_team": string }; Returns: Json
                            },
 "trash_song":
 { Args: { "p_song": string }; Returns: undefined

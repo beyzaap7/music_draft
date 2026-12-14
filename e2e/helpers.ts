@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 
@@ -123,4 +124,11 @@ export async function uploadRecording(page: Page, section: string, file = toneWa
   const before = await row.getByTestId('recording-item').count();
   await row.getByLabel('Dosya yükle').setInputFiles(file);
   await expect(row.getByTestId('recording-item')).toHaveCount(before + 1);
+}
+
+/** Service-role client for test setup that no user can do (e.g. filling the AI limit). */
+export function adminClient() {
+  return createClient(localEnv('NEXT_PUBLIC_SUPABASE_URL'), localEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }

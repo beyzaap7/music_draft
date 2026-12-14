@@ -18,7 +18,9 @@ tables to the `supabase_realtime` publication. If `db push` fails on `pg_cron`, 
 Dashboard → Database → Extensions, then push again.
 
 Every merge that adds a file to `supabase/migrations` needs this step again (or the GitHub
-integration). Plan 4 (theory engine) adds `20261214000007_section_tags.sql`: the section tag columns
+integration). Plan 5 (AI layer) adds `20261214000008_ai_usage.sql` (`ai_usage` table, `reserve_ai_call`,
+`finish_ai_call`, `team_usage`); without it "AI ile açıkla" fails and the settings page shows 404.
+Plan 4 (theory engine) adds `20261214000007_section_tags.sql`: the section tag columns
 (`melody_range`, `rhythm_density`), the updated `save_field` and `apply_section_chords`. Deploying the app
 without it breaks song pages: the sections query selects the new columns, fails, and every song
 shows no sections; "Uygula" also fails. Check with
@@ -56,6 +58,9 @@ update public.teams set plan = 'pro' where id = '<team-id>';
 | `NEXT_PUBLIC_SITE_URL` | `https://<vercel-domain>` (used in email links) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → service_role / secret key. **Server only**: never prefix with `NEXT_PUBLIC_`. Used only to delete audio files of deleted recordings. |
 | `CRON_SECRET` | A long random string (e.g. `openssl rand -hex 24`). Vercel sends it to the cron route. |
+| `AI_PROVIDER` | `gemini` (default) or `groq`. **Server only.** Never `fake` in production. |
+| `AI_API_KEY` | Gemini: Google AI Studio → Get API key (free tier). Groq: console.groq.com → API keys. Empty = AI explanations off (buttons hidden). **Server only.** |
+| `AI_MODEL` | Optional model override (defaults: `gemini-2.5-flash`, `llama-3.3-70b-versatile`). |
 
 `vercel.json` schedules `/api/cron/storage-cleanup` daily at 03:30 UTC (Hobby plan allows daily crons).
 It removes audio files of recordings that were deleted (directly, by trash purge or as expired uploads).
