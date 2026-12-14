@@ -41,6 +41,7 @@ test('recordings and comments appear live for the other member', async ({ browse
   const { owner, member } = await setupTeamWithMember(browser, 'Canlı Kayıt');
   await createSong(owner, 'Canlı Kayıt Şarkısı');
   await addSection(owner, 'verse');
+  await expect(sectionRow(owner, 'Verse')).toBeVisible();
   await member.goto(owner.url());
   await expect(sectionRow(member, 'Verse')).toBeVisible();
 
