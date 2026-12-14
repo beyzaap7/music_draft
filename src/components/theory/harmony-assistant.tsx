@@ -1,0 +1,177 @@
+'use client';
+
+import { useId, useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { saveField } from '@/features/songs/actions';
+import type { SectionDetail, SongDetail } from '@/features/songs/queries';
+import { toSectionInput } from '@/components/songs/section-table';
+import { ChordFitLine } from '@/components/theory/chord-fit-line';
+import { ListenButton } from '@/components/theory/listen-button';
+import { Button } from '@/components/ui/button';
+import { analyzeSong, defaultPair, type SectionInput, type TokenView } from '@/lib/theory/analyze';
+import { applySuggestion } from '@/lib/theory/apply';
+import { knownChords, parseChordText, toTimeline } from '@/lib/theory/chords';
+import { contrastScore, type Contrast } from '@/lib/theory/contrast';
+import { chordFit, keyLabel, type MusicKey } from '@/lib/theory/keys';
+import { suggestFor, type Suggestion } from '@/lib/theory/suggest';
+import { tr } from '@/lib/i18n/tr';
+
+const contrastInput = (s: SectionInput, chordsText = s.chords) => ({
+  chords: knownChords(parseChordText(chordsText)),
+  melodyRange: s.melodyRange,
+  rhythmDensity: s.rhythmDensity,
+});
+
+function tokensFor(chordsText: string, key: MusicKey | null): TokenView[] {
+  return parseChordText(chordsText).map((t) => {
+    if (!t.chord) return { raw: t.raw, fit: key ? 'unknown' : null, roman: null };
+    if (!key) return { raw: t.raw, fit: null, roman: null };
+    return { raw: t.raw, ...chordFit(t.chord, key) };
+  });
+}
+
+function ContrastLine({ c, parts }: { c: Contrast; parts?: boolean }) {
+  if (c.score === null) return <p className="text-sm text-muted-foreground">{tr.theory.contrastNeedsChords}</p>;
+  return (
+    <div className="text-sm">
+      <p className="font-medium">
+        {tr.theory.contrast}: {c.score} ({tr.theory.contrastLevels[c.level!]})
+      </p>
+      {parts && (
+        <ul className="text-muted-foreground">
+          {(['chords', 'range', 'rhythm'] as const).map((k) =>
+            c.parts[k] === null ? null : (
+              <li key={k}>
+                {tr.theory.contrastParts[k]}: {Math.round(c.parts[k]! * 100)}%
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Harmony assistant: key, contrast, suggestions with listen and apply. */
+export function HarmonyAssistant({ song, sections }: { song: SongDetail['song']; sections: SectionDetail[] }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const inputs = useMemo(() => sections.map(toSectionInput), [sections]);
+  const analysis = useMemo(() => analyzeSong(song.key, inputs), [song.key, inputs]);
+  const defaults = defaultPair(inputs);
+  const [targetSel, setTargetSel] = useState<string | null>(null);
+  const [compareSel, setCompareSel] = useState<string | null | undefined>(undefined);
+  const targetSelectId = useId();
+  const compareSelectId = useId();
+
+  if (inputs.length === 0) return null;
+
+  const byId = (id: string | null | undefined) => (id ? inputs.find((s) => s.id === id) : undefined);
+  const target = byId(targetSel) ?? byId(defaults.targetId)!;
+  // undefined = not chosen yet (use default); null = explicitly none.
+  const compareChosen = compareSel === undefined ? defaults.compareId : compareSel;
+  const compare = compareChosen && compareChosen !== target.id ? byId(compareChosen) : undefined;
+  const compareFirst = compare ? (knownChords(parseChordText(compare.chords))[0] ?? null) : null;
+  const suggestions = suggestFor({ chordsText: target.chords, barsPerChord: target.barsPerChord }, analysis.key, compareFirst);
+
+  const { userKey, userKeyInvalid, estimate } = analysis;
+  const estimateLine =
+    estimate && !estimate.confident
+      ? tr.theory.estimateUnsure
+      : estimate && !userKey
+        ? tr.theory.estimate(keyLabel(estimate.key))
+        : estimate && userKey && keyLabel(estimate.key) !== keyLabel(userKey)
+          ? tr.theory.estimateDiffers(keyLabel(estimate.key))
+          : null;
+
+  function apply(s: Suggestion) {
+    startTransition(async () => {
+      const res = await applySuggestion({ id: target.id, chords: target.chords, barsPerChord: target.barsPerChord }, s, saveField);
+      if (res === 'applied') toast(tr.theory.applied);
+      else if (res === 'conflict') toast(tr.theory.applyConflict);
+      else toast(tr.errors.generic);
+      router.refresh();
+    });
+  }
+
+  const kindTitle = (s: Suggestion) =>
+    s.kind === 'parallelColor'
+      ? analysis.key?.mode === 'minor'
+        ? tr.theory.kinds.parallelColorMinor
+        : tr.theory.kinds.parallelColorMajor
+      : tr.theory.kinds[s.kind];
+
+  return (
+    <aside aria-label={tr.theory.title} className="flex flex-col gap-4 self-start rounded-xl border bg-card p-4 lg:sticky lg:top-4">
+      <h2 className="font-heading text-lg font-semibold">{tr.theory.title}</h2>
+
+      <div className="flex flex-col gap-1 text-sm">
+        <p>{userKey ? tr.theory.keyGiven(keyLabel(userKey)) : userKeyInvalid ? tr.theory.keyInvalid(song.key ?? '') : tr.theory.noKey}</p>
+        {estimateLine && <p className="text-muted-foreground">{estimateLine}</p>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={targetSelectId} className="text-xs font-medium text-muted-foreground">
+            {tr.theory.target}
+          </label>
+          <select id={targetSelectId} value={target.id} onChange={(e) => setTargetSel(e.target.value)} className="h-11 rounded-lg border border-input bg-background px-2">
+            {inputs.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={compareSelectId} className="text-xs font-medium text-muted-foreground">
+            {tr.theory.compare}
+          </label>
+          <select
+            id={compareSelectId}
+            value={compare?.id ?? ''}
+            onChange={(e) => setCompareSel(e.target.value || null)}
+            className="h-11 rounded-lg border border-input bg-background px-2"
+          >
+            <option value="">{tr.theory.unset}</option>
+            {inputs
+              .filter((s) => s.id !== target.id)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
+      {compare && <ContrastLine c={contrastScore(contrastInput(target), contrastInput(compare))} parts />}
+
+      <div className="flex flex-col gap-2">
+        <ChordFitLine tokens={analysis.tokens[target.id] ?? []} />
+        <div>
+          <ListenButton timeline={toTimeline(target.chords, target.barsPerChord)} bpm={song.bpm} />
+        </div>
+      </div>
+
+      {suggestions.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{tr.theory.noSuggestions}</p>
+      ) : (
+        suggestions.map((s) => (
+          <article key={s.kind} className="flex flex-col gap-2 rounded-lg border p-3">
+            <h3 className="font-medium">{kindTitle(s)}</h3>
+            <ChordFitLine tokens={tokensFor(s.chordsText, analysis.key)} />
+            {compare && <ContrastLine c={contrastScore(contrastInput(target, s.chordsText), contrastInput(compare))} />}
+            <div className="flex flex-wrap gap-2">
+              <ListenButton timeline={toTimeline(s.chordsText, s.barsPerChord)} bpm={song.bpm} />
+              <Button type="button" className="h-11" disabled={pending} onClick={() => apply(s)}>
+                {tr.theory.apply}
+              </Button>
+            </div>
+          </article>
+        ))
+      )}
+    </aside>
+  );
+}

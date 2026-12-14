@@ -6,6 +6,7 @@ import { SongHeader } from '@/components/songs/song-header';
 import { SectionTable } from '@/components/songs/section-table';
 import { PendingTakes } from '@/components/recordings/pending-takes';
 import { FullSongPlayer } from '@/components/recordings/full-song-player';
+import { HarmonyAssistant } from '@/components/theory/harmony-assistant';
 import { tr } from '@/lib/i18n/tr';
 
 export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[songId]'>) {
@@ -31,7 +32,10 @@ export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[son
       <SongHeader teamId={teamId} song={detail.song} isOwner={ctx.isOwner} />
       <FullSongPlayer sections={detail.sections} />
       <PendingTakes songId={detail.song.id} />
-      <SectionTable detail={detail} teamId={teamId} userId={ctx.userId} isOwner={ctx.isOwner} />
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <SectionTable detail={detail} teamId={teamId} userId={ctx.userId} isOwner={ctx.isOwner} />
+        <HarmonyAssistant song={detail.song} sections={detail.sections} />
+      </div>
     </>
   );
 }

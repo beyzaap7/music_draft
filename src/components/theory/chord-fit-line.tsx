@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 export function ChordFitLine({ tokens }: { tokens: TokenView[] }) {
   if (tokens.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={tr.sections.chordsLabel}>
+    <ul className="flex flex-wrap gap-1.5">
       {tokens.map((t, i) => {
         const label = t.fit ? tr.theory.fit[t.fit] : null;
         return (
