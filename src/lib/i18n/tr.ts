@@ -147,6 +147,7 @@ export const tr = {
     pendingTitle: 'Gönderilmemiş kayıtlar',
     pendingHint: 'Bu kayıtlar yalnızca bu cihazda duruyor.',
     retry: 'Tekrar dene',
+    download: 'İndir',
     discard: 'Sil',
     confirmDiscard: 'Bu kayıt bu cihazdan da silinecek, geri alınamaz. Emin misin?',
     noRecordings: 'Henüz kayıt yok.',
@@ -164,6 +165,7 @@ export const tr = {
       network: 'Bağlantı koptu. Kayıt bu cihazda duruyor, tekrar dene.',
       upload_missing: 'Dosya sunucuya ulaşmadı. Tekrar dene.',
       generic: 'Kayıt gönderilemedi. Bu cihazda duruyor, tekrar dene.',
+      local_write_failed: 'Kayıt bu cihaza kaydedilemiyor (depolama dolu olabilir), kayıt durduruldu.',
     } as Record<string, string>,
   },
   comments: {

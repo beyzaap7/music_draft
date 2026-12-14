@@ -112,13 +112,16 @@ as $$
 $$;
 
 -- ===== RPCs =====
-create function public.begin_recording(p_section uuid, p_size bigint, p_duration numeric, p_mime text, p_label text)
+-- p_id: the device's take id, so a repeated begin (retry, second tab) returns the same recording.
+create function public.begin_recording(p_section uuid, p_size bigint, p_duration numeric, p_mime text, p_label text,
+  p_id uuid default null)
 returns table (id uuid, storage_path text)
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_sec public.sections%rowtype;
-  v_id uuid := gen_random_uuid();
+  v_id uuid := coalesce(p_id, gen_random_uuid());
+  v_existing public.recordings%rowtype;
   v_path text;
   v_limit bigint;
   v_label text := nullif(btrim(coalesce(p_label, '')), '');
@@ -148,9 +151,30 @@ begin
 
   -- Serialize concurrent uploads of one team so they cannot overshoot the limit together.
   perform 1 from public.teams t where t.id = v_sec.team_id for update;
+
+  select * into v_existing from public.recordings r where r.id = v_id;
+  if found then
+    if v_existing.author_id is distinct from auth.uid() or v_existing.section_id <> v_sec.id then
+      raise exception 'not_author';
+    end if;
+    if v_existing.status = 'ready' or v_existing.created_at > now() - interval '24 hours' then
+      return query select v_existing.id, v_existing.storage_path;
+      return;
+    end if;
+  end if;
+
   v_limit := public.team_storage_limit_internal(v_sec.team_id);
-  if v_limit is not null and public.team_storage_used(v_sec.team_id) + p_size > v_limit then
+  if v_limit is not null and public.team_storage_used(v_sec.team_id, v_id) + p_size > v_limit then
     raise exception 'storage_limit_reached';
+  end if;
+
+  if v_existing.id is not null then
+    -- An expired reservation (device offline > 24 h) is renewed in place; the path stays the same.
+    update public.recordings r set created_at = now(), updated_at = now(), size_bytes = p_size,
+      duration_sec = round(p_duration, 1), mime = p_mime
+    where r.id = v_id;
+    return query select v_existing.id, v_existing.storage_path;
+    return;
   end if;
 
   v_path := v_sec.team_id || '/' || v_sec.song_id || '/' || v_id || '.' || public.recording_ext(p_mime);
@@ -215,15 +239,18 @@ begin
 end;
 $$;
 
+-- Supabase grants EXECUTE to authenticated by default: internal helpers revoke it explicitly.
 revoke execute on function
-  public.team_storage_limit_internal(uuid), public.team_storage_used(uuid, uuid),
+  public.team_storage_limit_internal(uuid), public.team_storage_used(uuid, uuid), public.recording_ext(text)
+  from public, anon, authenticated;
+revoke execute on function
   public.can_upload_recording(text), public.can_read_recording(text),
-  public.team_storage_limit(uuid), public.begin_recording(uuid, bigint, numeric, text, text),
+  public.team_storage_limit(uuid), public.begin_recording(uuid, bigint, numeric, text, text, uuid),
   public.finish_recording(uuid), public.select_recording(uuid, boolean)
   from public, anon;
 grant execute on function
   public.can_upload_recording(text), public.can_read_recording(text),
-  public.team_storage_limit(uuid), public.begin_recording(uuid, bigint, numeric, text, text),
+  public.team_storage_limit(uuid), public.begin_recording(uuid, bigint, numeric, text, text, uuid),
   public.finish_recording(uuid), public.select_recording(uuid, boolean)
   to authenticated;
 

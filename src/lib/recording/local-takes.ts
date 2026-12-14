@@ -27,6 +27,20 @@ const CHUNKS = 'chunks';
 /** Ids of takes a recorder in this tab is still writing; the recorder adds and removes them. */
 export const liveTakes = new Set<string>();
 
+/** Web Lock a recorder holds while writing a take, so other tabs do not "recover" it mid-recording. */
+export function takeLockName(id: string): string {
+  return `band-take:${id}`;
+}
+
+async function heldElsewhere(id: string): Promise<boolean> {
+  try {
+    const state = await globalThis.navigator?.locks?.query();
+    return !!state?.held?.some((l) => l.name === takeLockName(id));
+  } catch {
+    return false;
+  }
+}
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDb(): Promise<IDBDatabase> {
@@ -122,7 +136,7 @@ export async function listTakes(songId: string): Promise<LocalTake[]> {
   const takes = await result(db.transaction(TAKES).objectStore(TAKES).index('songId').getAll(songId) as IDBRequest<LocalTake[]>);
   const out: LocalTake[] = [];
   for (const t of takes.sort((a, b) => a.createdAt - b.createdAt)) {
-    if (t.state === 'recording' && !liveTakes.has(t.id)) {
+    if (t.state === 'recording' && !liveTakes.has(t.id) && !(await heldElsewhere(t.id))) {
       const n = (await chunksOf(t.id)).length;
       if (n === 0) continue;
       const recovered = { ...t, state: 'ready' as const, durationSec: n };

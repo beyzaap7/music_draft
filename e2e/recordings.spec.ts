@@ -23,6 +23,12 @@ test('upload, play, select and delete recordings with permissions', async ({ bro
   const src = await first.locator('audio').getAttribute('src');
   expect((await owner.request.get(src!)).status()).toBe(200);
 
+  // A live refresh (here: a comment) keeps the player's source, so playback is not reset.
+  await ownerRow.getByPlaceholder('Yorum yaz…').fill('ilk yorum');
+  await ownerRow.getByRole('button', { name: 'Gönder' }).click();
+  await expect(ownerRow.getByTestId('comment')).toHaveCount(1);
+  expect(await first.locator('audio').getAttribute('src')).toBe(src);
+
   await uploadRecording(owner, 'Verse');
   const second = ownerRow.getByTestId('recording-item').filter({ hasText: 'Kayıt 2' });
   await second.getByRole('button', { name: 'Seç', exact: true }).click();
@@ -82,6 +88,10 @@ test('record in the browser; a failed upload stays on the device until it is ret
   await expect(row.getByTestId('recording-item')).toHaveCount(1);
   await page.reload();
   await expect(page.getByTestId('pending-take')).toHaveCount(1);
+  // The audio can always be saved to the device.
+  const download = page.waitForEvent('download');
+  await page.getByTestId('pending-take').getByRole('button', { name: 'İndir' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^Verse-.*\.webm$/);
 
   await page.unroute('**/storage/v1/object/recordings/**');
   await page.getByTestId('pending-take').getByRole('button', { name: 'Tekrar dene' }).click();
@@ -155,4 +165,21 @@ test('full song plays selected recordings in order and skips sections without on
   await expect(page.getByText('Bridge: kayıt yok')).toBeVisible({ timeout: 8000 });
   await expect(page.getByText('Çalıyor: Nakarat')).toBeVisible({ timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Tam şarkıyı dinle' })).toBeVisible({ timeout: 8000 });
+});
+
+test('if the device cannot store the recording, recording stops with a warning', async ({ page }) => {
+  await signIn(page, uniqueEmail('rec-quota'));
+  await createTeam(page, 'Dolu Cihaz');
+  await createSong(page, 'Sığmayan');
+  await addSection(page, 'verse');
+  const row = sectionRow(page, 'Verse');
+  await row.getByRole('button', { name: 'Kayıt al' }).click();
+  await expect(row.getByRole('button', { name: 'Durdur' })).toBeVisible();
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.add = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await expect(row.getByRole('alert')).toContainText('bu cihaza kaydedilemiyor', { timeout: 5_000 });
+  await expect(row.getByRole('button', { name: 'Kayıt al' })).toBeVisible();
 });

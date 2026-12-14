@@ -24,8 +24,9 @@ export async function uploadTake(id: string, deps: UploadDeps): Promise<UploadRe
 async function send(id: string, deps: UploadDeps): Promise<UploadResult> {
   const take = await getTake(id);
   if (!take) return { ok: false, error: 'generic' };
-  const fail = async (error: string): Promise<UploadResult> => {
-    await updateTake(id, { state: 'failed', error });
+  const fail = async (error: string, forgetServer = false): Promise<UploadResult> => {
+    // Forgetting the server row makes the next attempt begin again (same id: the server renews or returns it).
+    await updateTake(id, { state: 'failed', error, ...(forgetServer ? { server: undefined } : {}) });
     return { ok: false, error };
   };
   try {
@@ -38,9 +39,10 @@ async function send(id: string, deps: UploadDeps): Promise<UploadResult> {
       await updateTake(id, { server });
     }
     const put = await deps.put(server.path, blob, take.mime);
-    if (put.error && put.error !== 'exists') return fail(put.error);
+    // A refused put (e.g. the 24 h reservation expired) needs a fresh begin; a network error does not.
+    if (put.error && put.error !== 'exists') return fail(put.error, put.error !== 'network');
     const finished = await deps.finish(server.id);
-    if (finished.error) return fail(finished.error);
+    if (finished.error) return fail(finished.error, finished.error === 'upload_missing' || finished.error === 'not_author');
     await removeTake(id);
     return { ok: true };
   } catch {

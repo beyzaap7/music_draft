@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { appendChunk, createTake, finishTake, liveTakes } from '@/lib/recording/local-takes';
+import { appendChunk, createTake, finishTake, liveTakes, takeLockName } from '@/lib/recording/local-takes';
 import { uploadTake } from '@/lib/recording/upload-take';
 import { browserUploadDeps, notifyTakesChanged } from '@/lib/recording/client-upload';
 import { formatTime, pickMimeType } from '@/lib/recording/media';
@@ -22,6 +22,9 @@ type Session = {
   writes: Promise<void>;
   wakeLock: WakeLockSentinel | null;
   tick: ReturnType<typeof setInterval>;
+  releaseLock: () => void;
+  /** Set when a chunk could not be written to the device (quota, eviction): recording is stopped. */
+  writeFailed: boolean;
 };
 
 /**
@@ -54,6 +57,11 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
 
     const takeId = await createTake({ ...target, mime, label: null });
     liveTakes.add(takeId);
+    // Held until the take is finished: another tab opening this song must not recover it mid-recording.
+    let releaseLock = () => {};
+    void navigator.locks
+      ?.request(takeLockName(takeId), () => new Promise<void>((resolve) => (releaseLock = resolve)))
+      .catch(() => {});
     const recorder = new MediaRecorder(stream, { mimeType: mime });
     const startedAt = clock();
     const s: Session = {
@@ -63,6 +71,8 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
       startedAt,
       writes: Promise.resolve(),
       wakeLock: null,
+      releaseLock: () => releaseLock(),
+      writeFailed: false,
       tick: setInterval(() => {
         const sec = (clock() - startedAt) / 1000;
         setElapsed(sec);
@@ -72,7 +82,15 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
     session.current = s;
 
     recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) s.writes = s.writes.then(() => appendChunk(takeId, e.data));
+      if (e.data.size === 0 || s.writeFailed) return;
+      s.writes = s.writes.then(() =>
+        appendChunk(takeId, e.data).catch(() => {
+          // Without a safe local copy the take would be lost silently: stop and tell the user now.
+          if (s.writeFailed) return;
+          s.writeFailed = true;
+          if (recorder.state === 'recording') recorder.stop();
+        }),
+      );
     };
     recorder.onstop = () => void finish(s);
     recorder.start(1000);
@@ -93,15 +111,21 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
     setPhase('uploading');
     try {
       await s.writes;
+      if (s.writeFailed) {
+        onError(tr.recordings.errors.local_write_failed);
+        // What was stored before the failure is still kept and sent.
+      }
       const duration = Math.min(limits.maxRecordingSec, Math.max(0.1, Math.round((clock() - s.startedAt) / 100) / 10));
       await finishTake(s.takeId, duration);
       liveTakes.delete(s.takeId);
+      s.releaseLock();
       notifyTakesChanged();
       const res = await uploadTake(s.takeId, browserUploadDeps());
-      if (!res.ok && res.error !== 'busy') onError(tr.recordings.errors[res.error] ?? tr.recordings.errors.generic);
+      if (!res.ok && res.error !== 'busy' && !s.writeFailed) onError(tr.recordings.errors[res.error] ?? tr.recordings.errors.generic);
     } catch {
       liveTakes.delete(s.takeId);
-      onError(tr.recordings.errors.generic);
+      s.releaseLock();
+      onError(s.writeFailed ? tr.recordings.errors.local_write_failed : tr.recordings.errors.generic);
     } finally {
       notifyTakesChanged();
       setPhase('idle');

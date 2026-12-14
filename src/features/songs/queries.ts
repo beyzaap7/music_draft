@@ -40,7 +40,7 @@ export type RecordingView = {
   mime: string;
   is_selected: boolean;
   created_at: string;
-  /** Signed playback URL, valid for an hour. */
+  /** Stable playback URL (redirects to a fresh signed Storage URL). */
   url: string;
 };
 export type CommentView = {
@@ -70,7 +70,7 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
       .select(
         `id, kind, label, position, chords, bars_per_chord, created_by,
         lyric_ideas (id, body, is_selected, author_id, created_at),
-        recordings (id, author_id, label, duration_sec, mime, is_selected, created_at, status, storage_path),
+        recordings (id, author_id, label, duration_sec, mime, is_selected, created_at, status),
         comments (id, author_id, body, recording_id, at_sec, created_at)`,
       )
       .eq('song_id', songId)
@@ -79,11 +79,7 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
     supabase.from('teams').select('plan').eq('id', teamId).maybeSingle(),
   ]);
   if (!song) return null;
-  const ready = (sections ?? []).flatMap((s) => s.recordings.filter((r) => r.status === 'ready'));
-  const { data: signed } = ready.length
-    ? await supabase.storage.from('recordings').createSignedUrls(ready.map((r) => r.storage_path), 3600)
-    : { data: [] as { path: string | null; signedUrl: string }[] };
-  const urlByPath = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]));
+
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = ids.length
     ? await supabase.from('profiles').select('id, display_name').in('id', ids)
@@ -94,7 +90,7 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
       ...s,
       lyrics: [...(lyric_ideas ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)),
       recordings: (recordings ?? [])
-        .filter((r) => r.status === 'ready' && urlByPath.has(r.storage_path))
+        .filter((r) => r.status === 'ready')
         .sort((a, b) => Number(b.is_selected) - Number(a.is_selected) || a.created_at.localeCompare(b.created_at))
         .map((r) => ({
           id: r.id,
@@ -104,7 +100,7 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
           mime: r.mime,
           is_selected: r.is_selected,
           created_at: r.created_at,
-          url: urlByPath.get(r.storage_path)!,
+          url: `/api/recordings/${r.id}`,
         })),
       comments: [...(comments ?? [])]
         .sort((a, b) => a.created_at.localeCompare(b.created_at))

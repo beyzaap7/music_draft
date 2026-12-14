@@ -283,7 +283,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: string
                            },
 "begin_recording":
-{ Args: { "p_duration": number,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {
+{ Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {
               "id": string,"storage_path": string
             }[]
                            },

@@ -67,3 +67,28 @@ test('two simultaneous uploads of one take create one recording', async () => {
   expect([a, b]).toContainEqual({ ok: true });
   expect(calls.begin).toBe(1);
 });
+
+test('a rejected put (expired reservation) forgets the server row so the retry begins again', async () => {
+  const id = await saveFileTake(meta, new Blob(['abc']), 3);
+  const first = deps({ put: async () => ({ error: 'generic' }) });
+  expect(await uploadTake(id, first.d)).toEqual({ ok: false, error: 'generic' });
+  expect((await listTakes('up-song'))[0].server).toBeUndefined();
+  const second = deps();
+  expect(await uploadTake(id, second.d)).toEqual({ ok: true });
+  expect(second.calls.begin).toBe(1);
+});
+
+test('finish reporting a missing upload forgets the server row', async () => {
+  const id = await saveFileTake(meta, new Blob(['abc']), 3);
+  const { d } = deps({ finish: async () => ({ error: 'upload_missing' }) });
+  await uploadTake(id, d);
+  expect((await listTakes('up-song'))[0].server).toBeUndefined();
+});
+
+test('begin receives the local take so its id becomes the recording id', async () => {
+  const id = await saveFileTake(meta, new Blob(['abc']), 3);
+  let seen = '';
+  const { d } = deps({ begin: async (t) => ((seen = t.id), { id: t.id, path: 'p' }) });
+  await uploadTake(id, d);
+  expect(seen).toBe(id);
+});

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { appendChunk, createTake, finishTake, getTakeBlob, listTakes, removeTake, saveFileTake, updateTake } from '@/lib/recording/local-takes';
+import { appendChunk, createTake, finishTake, getTakeBlob, listTakes, removeTake, saveFileTake, takeLockName, updateTake } from '@/lib/recording/local-takes';
 
 const meta = { teamId: 't', songId: 'song-1', sectionId: 'sec', sectionName: 'Verse', mime: 'audio/webm', label: null };
 
@@ -35,4 +35,18 @@ test('listTakes filters by song, removeTake deletes chunks too', async () => {
   await removeTake(b);
   expect(await listTakes('song-1')).toEqual([]);
   await expect(getTakeBlob(a)).rejects.toThrow();
+});
+
+test('a take still being recorded in another tab (its lock is held) is not recovered', async () => {
+  const id = await createTake(meta);
+  await appendChunk(id, new Blob(['x']));
+  vi.stubGlobal('navigator', { locks: { query: async () => ({ held: [{ name: takeLockName(id) }], pending: [] }) } });
+  try {
+    const take = (await listTakes('song-1')).find((t) => t.id === id);
+    expect(take?.state).toBe('recording');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  expect((await listTakes('song-1')).find((t) => t.id === id)?.state).toBe('ready');
+  await removeTake(id);
 });

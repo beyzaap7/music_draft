@@ -16,6 +16,8 @@ function code(message: string | undefined): string {
 }
 
 export async function beginRecording(input: {
+  /** The device's take id; reused as the recording id so repeated begins are idempotent. */
+  id: string;
   sectionId: string;
   sizeBytes: number;
   durationSec: number;
@@ -29,6 +31,7 @@ export async function beginRecording(input: {
     p_duration: input.durationSec,
     p_mime: input.mime,
     p_label: input.label as string,
+    p_id: input.id,
   });
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) return { error: code(error?.message) };

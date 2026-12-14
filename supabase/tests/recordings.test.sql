@@ -179,5 +179,36 @@ reset role;
 select ok(exists(select 1 from public.storage_cleanup where path = (select path from ids where name = 'r1')),
   'deleted recording path queued for storage cleanup');
 
+-- ===== Review fixes =====
+-- Internal helpers are not callable by clients.
+select ok(not has_function_privilege('authenticated', 'public.team_storage_used(uuid, uuid)', 'execute'), 'team_storage_used not callable');
+select ok(not has_function_privilege('authenticated', 'public.team_storage_limit_internal(uuid)', 'execute'), 'team_storage_limit_internal not callable');
+
+-- A client-chosen id makes begin idempotent (two tabs retrying one take create one recording).
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+select is((select storage_path from public.begin_recording('30000000-0000-0000-0000-000000000001', 100, 1, 'audio/webm', null,
+  '50000000-0000-0000-0000-000000000001')),
+  '10000000-0000-0000-0000-000000000001/20000000-0000-0000-0000-000000000001/50000000-0000-0000-0000-000000000001.webm',
+  'begin uses the client id');
+select is((select storage_path from public.begin_recording('30000000-0000-0000-0000-000000000001', 100, 1, 'audio/webm', null,
+  '50000000-0000-0000-0000-000000000001')),
+  '10000000-0000-0000-0000-000000000001/20000000-0000-0000-0000-000000000001/50000000-0000-0000-0000-000000000001.webm',
+  'repeating begin returns the same recording');
+reset role;
+select is((select count(*)::int from public.recordings where id = '50000000-0000-0000-0000-000000000001'), 1, 'only one row');
+update public.recordings set created_at = now() - interval '25 hours' where id = '50000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select lives_ok($$ select public.begin_recording('30000000-0000-0000-0000-000000000001', 100, 1, 'audio/webm', null,
+  '50000000-0000-0000-0000-000000000001') $$, 'an expired pending upload can begin again');
+reset role;
+select ok((select created_at > now() - interval '1 minute' from public.recordings where id = '50000000-0000-0000-0000-000000000001'),
+  'expired reservation renewed');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+select throws_ok($$ select public.begin_recording('30000000-0000-0000-0000-000000000001', 100, 1, 'audio/webm', null,
+  '50000000-0000-0000-0000-000000000001') $$, 'P0001', 'not_author', 'another user cannot reuse a recording id');
+reset role;
+
 select * from finish();
 rollback;
