@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { LogOut } from 'lucide-react';
+import Link from 'next/link';
+import { LogOut, Trash2 } from 'lucide-react';
 import { signOut } from '@/features/auth/actions';
 import { TeamSwitcher } from '@/components/team-switcher';
 import type { TeamContext } from '@/features/teams/queries';
 import { tr } from '@/lib/i18n/tr';
 
-/** Dark side panel: team name, switcher, members slot, sign out. */
-export function AppSidebar({ ctx, members }: { ctx: TeamContext; members?: ReactNode }) {
+/** Dark side panel: team name, switcher, members and activity slots, trash link (owner), sign out. */
+export function AppSidebar({ ctx, members, activity }: { ctx: TeamContext; members?: ReactNode; activity?: ReactNode }) {
   return (
     <aside
       data-testid="sidebar"
@@ -19,7 +20,17 @@ export function AppSidebar({ ctx, members }: { ctx: TeamContext; members?: React
         </h1>
       </div>
       <TeamSwitcher currentId={ctx.team.id} teams={ctx.teams} />
-      {members && <div className="flex-1">{members}</div>}
+      {members && <div>{members}</div>}
+      {activity && <div className="flex-1">{activity}</div>}
+      {ctx.isOwner && (
+        <Link
+          href={`/t/${ctx.team.id}/trash`}
+          className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 outline-none"
+        >
+          <Trash2 aria-hidden className="size-4" />
+          {tr.trash.title}
+        </Link>
+      )}
       <form action={signOut} className="mt-auto">
         <button
           type="submit"

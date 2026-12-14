@@ -13,6 +13,10 @@ npx supabase link --project-ref <project-ref>   # asks for the database password
 npx supabase db push
 ```
 
+The migrations enable `pg_cron` (daily purge of songs trashed over 30 days) and add the song
+tables to the `supabase_realtime` publication. If `db push` fails on `pg_cron`, enable it first under
+Dashboard → Database → Extensions, then push again.
+
 Never change `teams.plan` from the app; set a team to pro by hand in the SQL editor:
 
 ```sql
@@ -50,6 +54,12 @@ No service-role key is needed by the app.
 
 On the live URL: sign in with your email → create a team → invite a band member →
 they open the email, press "Katıl" and see the team in their sidebar.
+
+## Before opening sign-up to other bands
+
+- Set `NEXT_PUBLIC_CONTACT_EMAIL` (Vercel env + `.env.local`). It powers the "Bize yaz"
+  link in the song-limit dialog; while empty the link is hidden. Left empty on purpose
+  while only our own band uses the app.
 
 ## Local development
 

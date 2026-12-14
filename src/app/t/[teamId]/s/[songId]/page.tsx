@@ -1,0 +1,33 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getSong } from '@/features/songs/queries';
+import { getTeamContext } from '@/features/teams/queries';
+import { SongHeader } from '@/components/songs/song-header';
+import { SectionTable } from '@/components/songs/section-table';
+import { tr } from '@/lib/i18n/tr';
+
+export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[songId]'>) {
+  const { teamId, songId } = await params;
+  const [ctx, detail] = await Promise.all([getTeamContext(teamId), getSong(teamId, songId)]);
+  if (!ctx || !detail) notFound();
+
+  if (detail.song.deleted_at) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p>{tr.songs.trashedNotice}</p>
+        {ctx.isOwner && (
+          <Link href={`/t/${teamId}/trash`} className="text-primary underline-offset-4 hover:underline">
+            {tr.songs.goToTrash}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <SongHeader teamId={teamId} song={detail.song} isOwner={ctx.isOwner} />
+      <SectionTable detail={detail} userId={ctx.userId} isOwner={ctx.isOwner} />
+    </>
+  );
+}

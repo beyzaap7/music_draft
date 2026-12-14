@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 
@@ -43,3 +43,46 @@ export async function createTeam(page: Page, name: string) {
   await page.getByRole('button', { name: 'Ekibi oluştur' }).click();
   await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}$/);
 }
+
+/** Creates a song from the song tabs and waits for its page. */
+export async function createSong(page: Page, title: string) {
+  await page.getByRole('button', { name: 'Yeni şarkı' }).click();
+  await page.getByLabel('Yeni şarkının adı').fill(title);
+  await page.getByRole('button', { name: 'Ekle', exact: true }).click();
+  await expect(page).toHaveURL(/\/t\/[0-9a-f-]{36}\/s\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('link', { exact: true, name: title })).toBeVisible();
+}
+
+/** Owner (with a team) and an invited member who joined, each in their own browser context. */
+export async function setupTeamWithMember(browser: Browser, teamName = 'Ortak Grup') {
+  const ownerEmail = uniqueEmail('owner');
+  const memberEmail = uniqueEmail('member');
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, ownerEmail);
+  await createTeam(owner, teamName);
+  const teamUrl = owner.url();
+
+  const since = Date.now();
+  await owner.getByRole('button', { name: 'E-posta ile davet et' }).click();
+  await owner.getByLabel('E-posta').fill(memberEmail);
+  await owner.getByRole('button', { name: 'Davet gönder' }).click();
+  await expect(owner.getByText('Davet gönderildi.')).toBeVisible();
+
+  const member = await (await browser.newContext()).newPage();
+  await member.goto(await readMagicLink(memberEmail, since));
+  await member.getByRole('button', { name: 'Katıl' }).click();
+  await expect(member).toHaveURL(new RegExp(`${new URL(teamUrl).pathname}`));
+  return { owner, member, teamUrl, ownerName: ownerEmail.split('@')[0] };
+}
+
+/** Waits until no autosave field has unsaved or in-flight changes. */
+export async function settle(page: Page) {
+  await expect(page.locator('[data-phase="dirty"], [data-phase="saving"], [data-phase="error"]')).toHaveCount(0);
+}
+
+export async function addSection(page: Page, kind: string) {
+  await page.getByLabel('Bölüm türü').selectOption(kind);
+  await page.getByRole('button', { name: 'Bölüm ekle' }).click();
+}
+
+export const sectionRow = (page: Page, name: string) => page.getByTestId('section-row').filter({ has: page.getByRole('heading', { name, exact: true }) });
