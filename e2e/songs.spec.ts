@@ -138,6 +138,7 @@ test('lyric ideas: add, select one, permissions', async ({ browser }) => {
   }
 
   await ideas.filter({ hasText: 'İkinci fikir' }).getByRole('button', { name: 'Seçilen yap' }).click();
+  await expect(ideas.filter({ hasText: 'İkinci fikir' }).getByText('Seçilen', { exact: true })).toBeVisible();
   await owner.reload();
   await expect(ideas.first()).toContainText('İkinci fikir');
   await expect(ideas.first().getByText('Seçilen', { exact: true })).toBeVisible();
