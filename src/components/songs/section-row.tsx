@@ -15,11 +15,12 @@ export type SectionRowProps = {
   isLast: boolean;
   canDelete: boolean;
   lyrics?: React.ReactNode;
+  chordFit?: React.ReactNode;
   recordings?: React.ReactNode;
 };
 
 /** One section: name, chords (autosaved), lyric ideas and recordings slots, reorder and delete controls. */
-export function SectionRow({ section, isFirst, isLast, canDelete, lyrics, recordings }: SectionRowProps) {
+export function SectionRow({ section, isFirst, isLast, canDelete, lyrics, chordFit, recordings }: SectionRowProps) {
   const [pending, startTransition] = useTransition();
   const name = section.label || tr.sections.kinds[section.kind] || section.kind;
 
@@ -71,7 +72,10 @@ export function SectionRow({ section, isFirst, isLast, canDelete, lyrics, record
           )}
         </div>
       </div>
-      <AutosaveField table="sections" id={section.id} field="chords" value={section.chords} label={tr.sections.chordsLabel} variant="textarea" className="font-mono" />
+      <div className="flex flex-col gap-2">
+        <AutosaveField table="sections" id={section.id} field="chords" value={section.chords} label={tr.sections.chordsLabel} variant="textarea" className="font-mono" />
+        {chordFit}
+      </div>
       <div>{lyrics}</div>
       {recordings && <div className="md:col-span-3">{recordings}</div>}
     </li>
