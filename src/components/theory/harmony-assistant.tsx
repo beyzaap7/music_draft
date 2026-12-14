@@ -172,12 +172,13 @@ export function HarmonyAssistant({
             </div>
             {aiEnabled && (
               <AiExplain
-                key={`${target.id}:${compare?.id ?? ''}:${s.kind}`}
+                key={`${target.id}:${compare?.id ?? ''}:${s.kind}:${s.chordsText}`}
                 teamId={teamId}
                 songId={song.id}
                 sectionId={target.id}
                 compareId={compare?.id ?? null}
                 kind={s.kind}
+                chordsText={s.chordsText}
                 style={style}
                 onLimit={() => setLimitOpen(true)}
               />

@@ -11,6 +11,8 @@ export type ExplainInput = {
   sectionId: string;
   compareId: string | null;
   kind: SuggestionKind;
+  /** The suggestion's chord text as the member sees it; a different stored one → stale. */
+  chordsText: string;
   style: string | null;
 };
 
@@ -41,7 +43,7 @@ export async function runExplain(deps: ExplainDeps, input: ExplainInput): Promis
   const analysis = analyzeSong(detail.song.key, inputs);
   const found = sectionSuggestions(inputs, analysis.key, input.sectionId, input.compareId)!;
   const suggestion = found.suggestions.find((s) => s.kind === input.kind);
-  if (!suggestion) return { ok: false, error: 'stale' };
+  if (!suggestion || suggestion.chordsText !== input.chordsText) return { ok: false, error: 'stale' };
 
   let rowId: string;
   try {

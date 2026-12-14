@@ -28,7 +28,7 @@ const song: SongDetail = {
 };
 
 const REPLY = '{"explanation":"Açıklama","variations":["V1"]}';
-const input: ExplainInput = { teamId: 't', songId: 's', sectionId: VERSE, compareId: CHORUS, kind: 'startElsewhere', style: 'akustik' };
+const input: ExplainInput = { teamId: 't', songId: 's', sectionId: VERSE, compareId: CHORUS, kind: 'startElsewhere', chordsText: 'C G Am F', style: 'akustik' };
 
 function deps(over: Partial<ExplainDeps> = {}, complete: AiProvider['complete'] = async () => REPLY) {
   const provider: AiProvider = { name: 'fake', complete: vi.fn(complete) };
@@ -103,4 +103,11 @@ it('is forbidden for an unknown song or section', async () => {
 it('is off without a provider', async () => {
   const { d } = deps({ provider: null });
   expect(await runExplain(d, input)).toEqual({ ok: false, error: 'off' });
+});
+
+it('is stale when the suggestion the member sees differs from the stored one', async () => {
+  const { d, provider } = deps();
+  expect(await runExplain(d, { ...input, chordsText: 'G Am F C' })).toEqual({ ok: false, error: 'stale' });
+  expect(d.reserve).not.toHaveBeenCalled();
+  expect(provider.complete).not.toHaveBeenCalled();
 });

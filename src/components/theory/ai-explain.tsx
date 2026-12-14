@@ -16,12 +16,13 @@ type Props = {
   sectionId: string;
   compareId: string | null;
   kind: SuggestionKind;
+  chordsText: string;
   style: string;
   onLimit: () => void;
 };
 
 /** "AI ile açıkla" for one suggestion; the reply is shown as plain text. */
-export function AiExplain({ teamId, songId, sectionId, compareId, kind, style, onLimit }: Props) {
+export function AiExplain({ teamId, songId, sectionId, compareId, kind, chordsText, style, onLimit }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ reply: AiReply; used: number; limit: number } | null>(null);
@@ -30,7 +31,7 @@ export function AiExplain({ teamId, songId, sectionId, compareId, kind, style, o
     startTransition(async () => {
       let res;
       try {
-        res = await explainSuggestion({ teamId, songId, sectionId, compareId, kind, style: style || null });
+        res = await explainSuggestion({ teamId, songId, sectionId, compareId, kind, chordsText, style: style || null });
       } catch {
         toast(tr.ai.failed);
         return;

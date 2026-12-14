@@ -71,3 +71,17 @@ it('rejects when the response has no text', async () => {
   const { impl } = stubFetch({ candidates: [] });
   await expect(getProvider({ AI_API_KEY: 'k' }, impl)!.complete(prompt, signal)).rejects.toThrow();
 });
+
+it('gemini flash turns thinking off so it cannot eat the output budget', async () => {
+  const { calls, impl } = stubFetch({ candidates: [{ content: { parts: [{ text: 'OUT' }] } }] });
+  await getProvider({ AI_API_KEY: 'k' }, impl)!.complete(prompt, signal);
+  const cfg = JSON.parse(calls[0].init.body as string).generationConfig;
+  expect(cfg.thinkingConfig).toEqual({ thinkingBudget: 0 });
+  expect(cfg.maxOutputTokens).toBeGreaterThanOrEqual(1024);
+});
+
+it('a non-flash gemini model keeps its default thinking', async () => {
+  const { calls, impl } = stubFetch({ candidates: [{ content: { parts: [{ text: 'OUT' }] } }] });
+  await getProvider({ AI_API_KEY: 'k', AI_MODEL: 'gemini-2.5-pro' }, impl)!.complete(prompt, signal);
+  expect(JSON.parse(calls[0].init.body as string).generationConfig.thinkingConfig).toBeUndefined();
+});

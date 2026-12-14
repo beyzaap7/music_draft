@@ -7,7 +7,8 @@ export type AiProvider = {
 type Env = Record<string, string | undefined>;
 
 const DEFAULT_MODEL = { gemini: 'gemini-2.5-flash', groq: 'llama-3.3-70b-versatile' } as const;
-const MAX_TOKENS = 600;
+// Room for thinking models; flash models get thinking turned off (thinking tokens count against this cap).
+const MAX_TOKENS = 2048;
 
 const FAKE_REPLY = JSON.stringify({
   explanation: 'Örnek açıklama: bu öneri bölümü tanıdık ama taze kılar.',
@@ -45,7 +46,12 @@ export function getProvider(env: Env = process.env, fetchImpl: typeof fetch = fe
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: system }] },
               contents: [{ role: 'user', parts: [{ text: user }] }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.7, maxOutputTokens: MAX_TOKENS },
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.7,
+                maxOutputTokens: MAX_TOKENS,
+                ...(model.includes('flash') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              },
             }),
           },
         );
