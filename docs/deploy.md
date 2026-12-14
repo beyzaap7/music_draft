@@ -47,8 +47,11 @@ update public.teams set plan = 'pro' where id = '<team-id>';
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → anon / publishable key |
 | `NEXT_PUBLIC_SITE_URL` | `https://<vercel-domain>` (used in email links) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → service_role / secret key. **Server only**: never prefix with `NEXT_PUBLIC_`. Used only to delete audio files of deleted recordings. |
+| `CRON_SECRET` | A long random string (e.g. `openssl rand -hex 24`). Vercel sends it to the cron route. |
 
-No service-role key is needed by the app.
+`vercel.json` schedules `/api/cron/storage-cleanup` daily at 03:30 UTC (Hobby plan allows daily crons).
+It removes audio files of recordings that were deleted (directly, by trash purge or as expired uploads).
 
 ## 4. Smoke test
 
@@ -65,7 +68,7 @@ they open the email, press "Katıl" and see the team in their sidebar.
 
 ```bash
 npx supabase start          # needs Docker Desktop
-cp .env.local.example .env.local   # fill the anon key printed by `supabase start`
+cp .env.local.example .env.local   # fill the anon + service_role keys printed by `supabase start`, any CRON_SECRET
 npm run dev
 npm test && npm run test:db && npm run test:e2e
 ```

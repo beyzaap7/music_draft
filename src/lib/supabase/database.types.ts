@@ -49,6 +49,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"comments": {
+                  Row: {
+                    "at_sec": number | null,"author_id": string | null,"body": string,"created_at": string,"id": string,"recording_id": string | null,"section_id": string,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at_sec"?: number | null,"author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"recording_id"?: string | null,"section_id": string,"team_id": string
+                  }
+                  Update: {
+                    "at_sec"?: number | null,"author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"recording_id"?: string | null,"section_id"?: string,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comments_recording_id_fkey"
+      columns: ["recording_id"]
+isOneToOne: false
+      referencedRelation: "recordings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invites": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string,"revoked_at": string | null,"team_id": string,"token": string
@@ -115,6 +147,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"recordings": {
+                  Row: {
+                    "author_id": string | null,"created_at": string,"duration_sec": number,"id": string,"is_selected": boolean,"label": string | null,"mime": string,"section_id": string,"size_bytes": number,"song_id": string,"status": string,"storage_path": string,"team_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"created_at"?: string,"duration_sec": number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime": string,"section_id": string,"size_bytes": number,"song_id": string,"status"?: string,"storage_path": string,"team_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"created_at"?: string,"duration_sec"?: number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime"?: string,"section_id"?: string,"size_bytes"?: number,"song_id"?: string,"status"?: string,"storage_path"?: string,"team_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recordings_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recordings_song_id_fkey"
+      columns: ["song_id"]
+isOneToOne: false
+      referencedRelation: "songs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recordings_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sections": {
                   Row: {
                     "bars_per_chord": number,"chords": string,"created_at": string,"created_by": string,"id": string,"kind": string,"label": string | null,"position": number,"song_id": string,"team_id": string,"updated_at": string,"updated_by": string | null
@@ -161,6 +225,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"storage_cleanup": {
+                  Row: {
+                    "created_at": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"path": string
+                  }
+                  Update: {
+                    "created_at"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"team_members": {
                   Row: {
                     "joined_at": string,"role": string,"role_label": string | null,"team_id": string,"user_id": string
@@ -204,8 +282,22 @@ isOneToOne: false
             "accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"begin_recording":
+{ Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {
+              "id": string,"storage_path": string
+            }[]
+                           },
+"can_read_recording":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"can_upload_recording":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "create_team":
 { Args: { "p_name": string }; Returns: string
+                           },
+"finish_recording":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "is_team_member":
 { Args: { "team": string }; Returns: boolean
@@ -222,6 +314,9 @@ isOneToOne: false
 "purge_trash":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"recording_ext":
+{ Args: { "p_mime": string }; Returns: string
+                           },
 "remove_member":
 { Args: { "p_team": string,"p_user": string }; Returns: undefined
                            },
@@ -237,6 +332,9 @@ isOneToOne: false
 "select_lyric":
 { Args: { "p_lyric": string,"p_selected": boolean }; Returns: undefined
                            },
+"select_recording":
+{ Args: { "p_id": string,"p_selected": boolean }; Returns: undefined
+                           },
 "shares_team_with":
 { Args: { "other": string }; Returns: boolean
                            },
@@ -245,6 +343,15 @@ isOneToOne: false
                            },
 "team_song_limit":
 { Args: { "p_team": string }; Returns: number
+                           },
+"team_storage_limit":
+{ Args: { "p_team": string }; Returns: number
+                           },
+"team_storage_limit_internal":
+{ Args: { "p_team": string }; Returns: number
+                           },
+"team_storage_used":
+{ Args: { "p_exclude"?: string,"p_team": string }; Returns: number
                            },
 "trash_song":
 { Args: { "p_song": string }; Returns: undefined

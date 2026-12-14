@@ -70,7 +70,7 @@ select ok(exists (select 1 from cron.job where jobname = 'purge-trash'), 'purge-
 select is(
   (select string_agg(tablename, ',' order by tablename) from pg_publication_tables
    where pubname = 'supabase_realtime' and schemaname = 'public'),
-  'activity,lyric_ideas,sections,songs', 'realtime publication tables');
+  'activity,comments,lyric_ideas,recordings,sections,songs', 'realtime publication tables');
 
 select * from finish();
 rollback;

@@ -6,12 +6,13 @@ import { addSection } from '@/features/songs/actions';
 import type { SongDetail } from '@/features/songs/queries';
 import { SectionRow } from '@/components/songs/section-row';
 import { LyricIdeas } from '@/components/songs/lyric-ideas';
+import { SectionRecordings } from '@/components/recordings/section-recordings';
 import { Button } from '@/components/ui/button';
 import { SECTION_KINDS } from '@/lib/field-rules';
 import { tr } from '@/lib/i18n/tr';
 
 /** Ordered sections of a song plus the "add section" control. */
-export function SectionTable({ detail, userId, isOwner }: { detail: SongDetail; userId: string; isOwner: boolean }) {
+export function SectionTable({ detail, teamId, userId, isOwner }: { detail: SongDetail; teamId: string; userId: string; isOwner: boolean }) {
   const [kind, setKind] = useState('verse');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -37,6 +38,16 @@ export function SectionTable({ detail, userId, isOwner }: { detail: SongDetail; 
             isLast={i === sections.length - 1}
             canDelete={isOwner || s.created_by === userId}
             lyrics={<LyricIdeas sectionId={s.id} lyrics={s.lyrics} names={detail.names} userId={userId} isOwner={isOwner} />}
+            recordings={
+              <SectionRecordings
+                section={s}
+                target={{ teamId, songId: detail.song.id, sectionId: s.id, sectionName: s.label || tr.sections.kinds[s.kind] || s.kind }}
+                names={detail.names}
+                userId={userId}
+                isOwner={isOwner}
+                limits={detail.limits}
+              />
+            }
           />
         ))}
       </ol>

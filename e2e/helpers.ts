@@ -1,4 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 
@@ -86,3 +88,39 @@ export async function addSection(page: Page, kind: string) {
 }
 
 export const sectionRow = (page: Page, name: string) => page.getByTestId('section-row').filter({ has: page.getByRole('heading', { name, exact: true }) });
+
+/** Reads a variable from .env.local (Playwright does not load it). */
+export function localEnv(name: string): string {
+  const text = readFileSync(join(process.cwd(), '.env.local'), 'utf8');
+  const line = text.split(/\r?\n/).find((l) => l.startsWith(`${name}=`));
+  return line ? line.slice(name.length + 1).trim() : '';
+}
+
+/** A mono 16-bit PCM WAV tone (440 Hz) of `seconds`, for upload tests. */
+export function toneWav(seconds = 2, name = 'tone.wav') {
+  const rate = 8000;
+  const samples = Math.round(rate * seconds);
+  const buf = Buffer.alloc(44 + samples * 2);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + samples * 2, 4);
+  buf.write('WAVEfmt ', 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i++) buf.writeInt16LE(Math.round(8000 * Math.sin((2 * Math.PI * 440 * i) / rate)), 44 + i * 2);
+  return { name, mimeType: 'audio/wav', buffer: buf };
+}
+
+/** Uploads a file into a section's recordings and waits for the item to appear. */
+export async function uploadRecording(page: Page, section: string, file = toneWav()) {
+  const row = sectionRow(page, section);
+  const before = await row.getByTestId('recording-item').count();
+  await row.getByLabel('Dosya yükle').setInputFiles(file);
+  await expect(row.getByTestId('recording-item')).toHaveCount(before + 1);
+}
