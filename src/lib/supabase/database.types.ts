@@ -282,6 +282,9 @@ isOneToOne: false
             "accept_invite":
 { Args: { "p_token": string }; Returns: string
                            },
+"apply_section_chords":
+{ Args: { "p_bars": number,"p_chords": string,"p_expected_bars": number,"p_expected_chords": string,"p_id": string }; Returns: Json
+                           },
 "begin_recording":
 { Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {
               "id": string,"storage_path": string

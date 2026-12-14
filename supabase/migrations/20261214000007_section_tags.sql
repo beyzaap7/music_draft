@@ -54,3 +54,35 @@ $$;
 
 revoke execute on function public.save_field(text, uuid, text, text, text) from public, anon;
 grant execute on function public.save_field(text, uuid, text, text, text) to authenticated;
+
+-- ===== Apply a theory suggestion: chords and bars per chord, compare-and-set together =====
+-- One statement, so a concurrent change to either field leaves both untouched. Runs as the caller
+-- (RLS and column grants decide). Returns saved | conflict (with current values) | missing.
+create function public.apply_section_chords(
+  p_id uuid, p_expected_chords text, p_expected_bars smallint, p_chords text, p_bars smallint
+) returns jsonb
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_chords text;
+  v_bars smallint;
+  v_by uuid;
+begin
+  update public.sections set chords = p_chords, bars_per_chord = p_bars
+  where id = p_id and chords = p_expected_chords and bars_per_chord = p_expected_bars
+  returning id into v_id;
+  if v_id is not null then
+    return jsonb_build_object('status', 'saved');
+  end if;
+
+  select chords, bars_per_chord, updated_by into v_chords, v_bars, v_by from public.sections where id = p_id;
+  if not found then
+    return jsonb_build_object('status', 'missing');
+  end if;
+  return jsonb_build_object('status', 'conflict', 'chords', v_chords, 'bars', v_bars, 'updated_by', v_by);
+end;
+$$;
+
+revoke execute on function public.apply_section_chords(uuid, text, smallint, text, smallint) from public, anon;
+grant execute on function public.apply_section_chords(uuid, text, smallint, text, smallint) to authenticated;

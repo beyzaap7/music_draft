@@ -12,7 +12,11 @@ const MINOR_WORDS = new Set(['-', 'min', 'minor', 'minör', 'moll']);
 const SCALES: Record<Mode, number[]> = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
 const HARMONIC_MINOR = [0, 2, 3, 5, 7, 8, 11];
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-const OFF_SCALE: Record<number, string> = { 1: 'bII', 2: 'II', 3: 'bIII', 4: 'III', 6: '#IV', 8: 'bVI', 9: 'VI', 10: 'bVII', 11: 'VII' };
+/** Numerals for roots outside the key's scale, relative to that mode's own degrees. */
+const OFF_SCALE: Record<Mode, Record<number, string>> = {
+  major: { 1: 'bII', 3: 'bIII', 6: '#IV', 8: 'bVI', 10: 'bVII' },
+  minor: { 1: 'bII', 4: '#III', 6: '#IV', 9: '#VI', 11: '#VII' },
+};
 
 const MAJOR_TONICS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const MINOR_TONICS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
@@ -44,7 +48,9 @@ const within = (c: ParsedChord, key: MusicKey, scale: number[]) => pitchSet(c).e
 function roman(c: ParsedChord, key: MusicKey): string {
   const interval = rel(c.rootPc, key);
   const degree = SCALES[key.mode].indexOf(interval);
-  let r = degree >= 0 ? NUMERALS[degree] : OFF_SCALE[interval];
+  let r = degree >= 0 ? NUMERALS[degree] : OFF_SCALE[key.mode][interval];
+  // The leading-tone diminished chord in minor is conventionally plain vii°.
+  if (key.mode === 'minor' && interval === 11 && c.quality === 'diminished') r = 'VII';
   if (c.quality === 'minor' || c.quality === 'diminished') r = r.replace(/[IV]+/, (s) => s.toLowerCase());
   if (c.quality === 'diminished') r += '°';
   if (c.quality === 'augmented') r += '+';

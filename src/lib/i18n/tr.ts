@@ -221,6 +221,7 @@ export const tr = {
       fasterChange: 'Aynı akorlar, hızlı değişim',
     },
     noSuggestions: 'Öneri için hedef bölümde en az iki akor gerekli.',
+    suggestionsBlocked: 'Bu bölümde okuyamadığım yazılar var (ör. x2, boş ölçü). Öneri uygulamak onları silerdi; önce düzelt.',
     listen: 'Dinle',
     stop: 'Durdur',
     apply: 'Uygula',

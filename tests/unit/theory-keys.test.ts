@@ -40,3 +40,14 @@ it('estimates only when sure', () => {
   expect(estimateKey(chords('C F# Bb E'))!.confident).toBe(false);
   expect(estimateKey([])).toBeNull();
 });
+
+it('spells raised degrees in minor keys distinctly', () => {
+  const am = parseKey('Am')!;
+  const r = (s: string) => chordFit(parseChord(s)!, am).roman;
+  expect([r('C'), r('C#')]).toEqual(['III', '#III']);
+  expect([r('F'), r('F#m')]).toEqual(['VI', '#vi']);
+  expect([r('G'), r('G#')]).toEqual(['VII', '#VII']);
+  expect(r('G#dim')).toBe('vii°');
+  expect(r('Bb')).toBe('bII');
+  expect(r('D#dim')).toBe('#iv°');
+});

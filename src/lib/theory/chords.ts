@@ -19,7 +19,8 @@ export type ChordToken = { raw: string; bar: number | null; chord: ParsedChord |
 export type TimedChord = { chord: ParsedChord; beats: number };
 
 const QUALITIES: Record<string, Quality> = { Major: 'major', Minor: 'minor', Diminished: 'diminished', Augmented: 'augmented' };
-const REPEAT = /^\(?[x×]\d+\)?$/i;
+/** Repeat markers like 'x2' or '(x2)': neither chord nor unknown. */
+export const REPEAT_MARKER = /^\(?[x×]\d+\)?$/i;
 
 const normalize = (s: string) => s.replace(/♯/g, '#').replace(/♭/g, 'b');
 
@@ -52,7 +53,7 @@ export function parseChordText(text: string): ChordToken[] {
   text.split('|').forEach((group, i) => {
     const bar = withBars ? i : null;
     for (const word of group.split(/[\s,]+/)) {
-      if (!word || REPEAT.test(word)) continue;
+      if (!word || REPEAT_MARKER.test(word)) continue;
       const chord = parseChord(word);
       if (chord || !word.includes('-')) {
         tokens.push({ raw: word, bar, chord });

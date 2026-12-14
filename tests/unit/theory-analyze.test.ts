@@ -1,4 +1,4 @@
-import { analyzeSong, defaultPair, type SectionInput } from '@/lib/theory/analyze';
+import { analyzeSong, defaultPair, estimateNote, type SectionInput } from '@/lib/theory/analyze';
 
 const sec = (id: string, kind: string, chords: string): SectionInput => ({
   id,
@@ -38,4 +38,13 @@ it('picks chorus as target and verse to compare', () => {
   expect(defaultPair([sec('v', 'verse', '')])).toEqual({ targetId: 'v', compareId: null });
   expect(defaultPair([sec('b', 'bridge', ''), sec('o', 'outro', '')])).toEqual({ targetId: 'b', compareId: null });
   expect(defaultPair([])).toEqual({ targetId: null, compareId: null });
+});
+
+it('describes the estimate relative to the user key, ignoring enharmonic spelling', () => {
+  expect(estimateNote(analyzeSong('C#', [sec('v', 'verse', 'C# F# G# C#')]))).toBeNull();
+  expect(estimateNote(analyzeSong('Am', [sec('v', 'verse', 'Am F C G')]))).toBeNull();
+  expect(estimateNote(analyzeSong('C', [sec('v', 'verse', 'Am Dm E Am')]))).toMatchObject({ kind: 'differs', label: 'Am' });
+  expect(estimateNote(analyzeSong(null, [sec('v', 'verse', 'Am F C G')]))).toMatchObject({ kind: 'estimate', label: 'Am' });
+  expect(estimateNote(analyzeSong(null, [sec('v', 'verse', 'F C G')]))).toMatchObject({ kind: 'unsure' });
+  expect(estimateNote(analyzeSong(null, []))).toBeNull();
 });

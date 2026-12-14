@@ -1,5 +1,5 @@
 import { knownChords, parseChordText } from '@/lib/theory/chords';
-import { chordFit, estimateKey, parseKey, type Fit, type KeyEstimate, type MusicKey } from '@/lib/theory/keys';
+import { chordFit, estimateKey, keyLabel, parseKey, type Fit, type KeyEstimate, type MusicKey } from '@/lib/theory/keys';
 import type { MelodyRange, RhythmDensity } from '@/lib/theory/contrast';
 
 export type SectionInput = {
@@ -49,4 +49,20 @@ export function defaultPair(sections: SectionInput[]): { targetId: string | null
   const wanted = target.kind === 'verse' ? 'chorus' : 'verse';
   const compare = sections.find((s) => s.kind === wanted && s.id !== target.id);
   return { targetId: target.id, compareId: compare?.id ?? null };
+}
+
+export type EstimateNote = { kind: 'estimate' | 'differs' | 'unsure'; label: string };
+
+/**
+ * What to say about the estimate: unsure → say so; no user key → the estimate; a user key that
+ * sounds different (by pitch, not spelling) → the estimate as a hint; otherwise nothing.
+ */
+export function estimateNote(a: SongAnalysis): EstimateNote | null {
+  const { estimate, userKey } = a;
+  if (!estimate) return null;
+  const label = keyLabel(estimate.key);
+  if (!estimate.confident) return { kind: 'unsure', label };
+  if (!userKey) return { kind: 'estimate', label };
+  const same = userKey.tonicPc === estimate.key.tonicPc && userKey.mode === estimate.key.mode;
+  return same ? null : { kind: 'differs', label };
 }

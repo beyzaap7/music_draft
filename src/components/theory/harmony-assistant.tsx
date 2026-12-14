@@ -3,18 +3,18 @@
 import { useId, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { saveField } from '@/features/songs/actions';
+import { applyChords } from '@/features/songs/actions';
 import type { SectionDetail, SongDetail } from '@/features/songs/queries';
 import { toSectionInput } from '@/components/songs/section-table';
 import { ChordFitLine } from '@/components/theory/chord-fit-line';
 import { ListenButton } from '@/components/theory/listen-button';
 import { Button } from '@/components/ui/button';
-import { analyzeSong, defaultPair, type SectionInput, type TokenView } from '@/lib/theory/analyze';
+import { analyzeSong, defaultPair, estimateNote, type SectionInput, type TokenView } from '@/lib/theory/analyze';
 import { applySuggestion } from '@/lib/theory/apply';
 import { knownChords, parseChordText, toTimeline } from '@/lib/theory/chords';
 import { contrastScore, type Contrast } from '@/lib/theory/contrast';
 import { chordFit, keyLabel, type MusicKey } from '@/lib/theory/keys';
-import { suggestFor, type Suggestion } from '@/lib/theory/suggest';
+import { canSuggestFrom, suggestFor, type Suggestion } from '@/lib/theory/suggest';
 import { tr } from '@/lib/i18n/tr';
 
 const contrastInput = (s: SectionInput, chordsText = s.chords) => ({
@@ -75,21 +75,22 @@ export function HarmonyAssistant({ song, sections }: { song: SongDetail['song'];
   const compareFirst = compare ? (knownChords(parseChordText(compare.chords))[0] ?? null) : null;
   const suggestions = suggestFor({ chordsText: target.chords, barsPerChord: target.barsPerChord }, analysis.key, compareFirst);
 
-  const { userKey, userKeyInvalid, estimate } = analysis;
+  const { userKey, userKeyInvalid } = analysis;
+  const note = estimateNote(analysis);
   const estimateLine =
-    estimate && !estimate.confident
+    note?.kind === 'unsure'
       ? tr.theory.estimateUnsure
-      : estimate && !userKey
-        ? tr.theory.estimate(keyLabel(estimate.key))
-        : estimate && userKey && keyLabel(estimate.key) !== keyLabel(userKey)
-          ? tr.theory.estimateDiffers(keyLabel(estimate.key))
+      : note?.kind === 'estimate'
+        ? tr.theory.estimate(note.label)
+        : note?.kind === 'differs'
+          ? tr.theory.estimateDiffers(note.label)
           : null;
 
   function apply(s: Suggestion) {
     startTransition(async () => {
-      const res = await applySuggestion({ id: target.id, chords: target.chords, barsPerChord: target.barsPerChord }, s, saveField);
+      const res = await applySuggestion({ id: target.id, chords: target.chords, barsPerChord: target.barsPerChord }, s, applyChords);
       if (res === 'applied') toast(tr.theory.applied);
-      else if (res === 'conflict') toast(tr.theory.applyConflict);
+      else if (res === 'conflict' || res === 'gone') toast(tr.theory.applyConflict);
       else toast(tr.errors.generic);
       router.refresh();
     });
@@ -156,7 +157,7 @@ export function HarmonyAssistant({ song, sections }: { song: SongDetail['song'];
       </div>
 
       {suggestions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{tr.theory.noSuggestions}</p>
+        <p className="text-sm text-muted-foreground">{canSuggestFrom(target.chords) ? tr.theory.noSuggestions : tr.theory.suggestionsBlocked}</p>
       ) : (
         suggestions.map((s) => (
           <article key={s.kind} className="flex flex-col gap-2 rounded-lg border p-3">
