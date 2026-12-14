@@ -2,12 +2,24 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { PLAN_LIMITS } from '@/lib/plans';
 import { tr } from '@/lib/i18n/tr';
 
 const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
-/** Shown when the free song limit is reached. The contact link is hidden until an address is configured. */
-export function LimitDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Shown when a plan limit (songs or daily AI) is reached. The contact link is hidden until an address is configured. */
+export function LimitDialog({
+  open,
+  onClose,
+  reason = 'songs',
+  limit = PLAN_LIMITS.free.aiPerDay,
+}: {
+  open: boolean;
+  onClose: () => void;
+  reason?: 'songs' | 'ai';
+  /** AI limit shown in the 'ai' body. */
+  limit?: number;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -26,9 +38,9 @@ export function LimitDialog({ open, onClose }: { open: boolean; onClose: () => v
       className="m-auto max-w-md rounded-xl bg-background p-6 text-foreground shadow-lg backdrop:bg-black/40"
     >
       <h2 id={titleId} className="font-heading text-lg font-semibold">
-        {tr.limit.title}
+        {reason === 'ai' ? tr.limit.aiTitle : tr.limit.title}
       </h2>
-      <p className="mt-3 text-sm">{tr.limit.body}</p>
+      <p className="mt-3 text-sm">{reason === 'ai' ? tr.limit.aiBody(limit) : tr.limit.body}</p>
       <p className="mt-2 text-sm text-muted-foreground">{tr.limit.pro}</p>
       <div className="mt-5 flex justify-end gap-2">
         {CONTACT && (

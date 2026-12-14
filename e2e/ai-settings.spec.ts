@@ -1,0 +1,41 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addSection, adminClient, createSong, createTeam, sectionRow, settle, signIn, uniqueEmail } from './helpers';
+
+// Needs the dev server started with AI_PROVIDER=fake (playwright.config.ts sets it for its own server).
+
+async function songWithVerse(page: Page, team: string) {
+  await signIn(page, uniqueEmail('ai'));
+  await createTeam(page, team);
+  await createSong(page, 'Yağmur');
+  await page.getByLabel('Ton').fill('Am');
+  await addSection(page, 'verse');
+  await expect(sectionRow(page, 'Verse')).toBeVisible();
+  await sectionRow(page, 'Verse').getByLabel('Akorlar').fill('Am F C G');
+  await settle(page);
+  return page.getByRole('complementary', { name: 'Armoni asistanı' });
+}
+
+const teamIdOf = (page: Page) => new URL(page.url()).pathname.split('/')[2];
+
+test('explains a suggestion', async ({ page }) => {
+  const panel = await songWithVerse(page, 'AI Grubu');
+  await panel.getByLabel('Tarz (isteğe bağlı)').fill('akustik');
+  await panel.getByRole('button', { name: 'AI ile açıkla' }).first().click();
+  await expect(panel.getByText(/Örnek açıklama/)).toBeVisible();
+  await expect(panel.getByText('Bugün 1/10 AI önerisi kullanıldı')).toBeVisible();
+  await expect(panel.getByText(/sağlayıcı gönderilen akor ve sözleri eğitimde kullanabilir/)).toBeVisible();
+});
+
+test('AI limit opens the Pro dialog', async ({ page }) => {
+  const panel = await songWithVerse(page, 'Limit Grubu');
+  const teamId = teamIdOf(page);
+  const admin = adminClient();
+  const { data: owner } = await admin.from('teams').select('owner_id').eq('id', teamId).single();
+  const { data: day } = await admin.rpc('berlin_day', { ts: new Date().toISOString() });
+  const rows = Array.from({ length: 10 }, () => ({ team_id: teamId, user_id: owner!.owner_id, day, status: 'ok' }));
+  const { error } = await admin.from('ai_usage').insert(rows);
+  expect(error).toBeNull();
+
+  await panel.getByRole('button', { name: 'AI ile açıkla' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Bugünkü AI hakkı doldu' })).toBeVisible();
+});
