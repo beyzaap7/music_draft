@@ -51,3 +51,10 @@ test('lyric body must not be blank, at most 4000 chars', () => {
   expect(validateField('lyric_ideas', 'body', 'a'.repeat(4001)).ok).toBe(false);
   expect(validateField('lyric_ideas', 'body', 'satır 1\nsatır 2')).toEqual({ ok: true, value: 'satır 1\nsatır 2' });
 });
+
+test('accepts optional section tags', () => {
+  expect(validateField('sections', 'melody_range', 'wide')).toEqual({ ok: true, value: 'wide' });
+  expect(validateField('sections', 'melody_range', '')).toEqual({ ok: true, value: null });
+  expect(validateField('sections', 'rhythm_density', 'dense')).toEqual({ ok: true, value: 'dense' });
+  expect(validateField('sections', 'rhythm_density', 'fast').ok).toBe(false);
+});

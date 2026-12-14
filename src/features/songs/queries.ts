@@ -25,6 +25,8 @@ export type SectionDetail = {
   position: number;
   chords: string;
   bars_per_chord: number;
+  melody_range: string | null;
+  rhythm_density: string | null;
   created_by: string;
   lyrics: LyricIdea[];
   /** Ready recordings: selected first, then oldest first. */
@@ -68,7 +70,7 @@ export const getSong = cache(async (teamId: string, songId: string): Promise<Son
     supabase
       .from('sections')
       .select(
-        `id, kind, label, position, chords, bars_per_chord, created_by,
+        `id, kind, label, position, chords, bars_per_chord, melody_range, rhythm_density, created_by,
         lyric_ideas (id, body, is_selected, author_id, created_at),
         recordings (id, author_id, label, duration_sec, mime, is_selected, created_at, status),
         comments (id, author_id, body, recording_id, at_sec, created_at)`,
