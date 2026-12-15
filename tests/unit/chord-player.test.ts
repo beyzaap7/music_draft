@@ -1,10 +1,11 @@
 import { playEvents, type AudioCtxLike } from '@/lib/audio/chord-player';
 
-type Fake = AudioCtxLike & { closed: boolean; oscillators: number };
+type Fake = AudioCtxLike & { closed: boolean; resumed: boolean; oscillators: number };
 function fakeCtx(): Fake {
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() });
   const ctx = {
     closed: false,
+    resumed: false,
     oscillators: 0,
     currentTime: 0,
     destination: {},
@@ -13,6 +14,10 @@ function fakeCtx(): Fake {
       return { type: 'sine', frequency: param(), connect: vi.fn(), start: vi.fn(), stop: vi.fn() };
     },
     createGain: () => ({ gain: param(), connect: vi.fn() }),
+    resume: () => {
+      ctx.resumed = true;
+      return Promise.resolve();
+    },
     close: () => {
       ctx.closed = true;
       return Promise.resolve();
@@ -52,6 +57,26 @@ it('resolves done when the last note ends', async () => {
   vi.advanceTimersByTime(2000);
   await expect(p.done).resolves.toBeUndefined();
   vi.useRealTimers();
+});
+
+it('resumes the context right away (iOS starts it suspended)', () => {
+  const a = fakeCtx();
+  playEvents([{ midi: 60, start: 0, duration: 1 }], () => a).stop();
+  expect(a.resumed).toBe(true);
+});
+
+it('claims the iOS playback session while playing, but never from a recording', () => {
+  const audioSession = { type: 'auto' };
+  vi.stubGlobal('navigator', { audioSession });
+  const play = () => playEvents([{ midi: 60, start: 0, duration: 1 }], fakeCtx);
+  const p = play();
+  expect(audioSession.type).toBe('playback');
+  p.stop();
+  expect(audioSession.type).toBe('auto');
+  audioSession.type = 'play-and-record';
+  play().stop();
+  expect(audioSession.type).toBe('play-and-record');
+  vi.unstubAllGlobals();
 });
 
 it('throws when no audio is available', () => {

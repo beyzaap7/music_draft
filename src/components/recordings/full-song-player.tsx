@@ -7,8 +7,6 @@ import { Button } from '@/components/ui/button';
 import { buildPlayQueue, nextPlayable, type QueueItem } from '@/lib/recording/play-queue';
 import { tr } from '@/lib/i18n/tr';
 
-const sectionName = (s: SectionDetail) => s.label || tr.sections.kinds[s.kind] || s.kind;
-
 /**
  * Plays each section's selected recording in section order (no mixing). Sections without one are
  * skipped and announced; the next recording is preloaded on a second <audio>.
@@ -59,7 +57,7 @@ export function FullSongPlayer({ sections }: { sections: SectionDetail[] }) {
   }
 
   function start() {
-    queue.current = buildPlayQueue(sections.map((s) => ({ id: s.id, name: sectionName(s), recordings: s.recordings })));
+    queue.current = buildPlayQueue(sections.map((s) => ({ id: s.id, name: s.name, recordings: s.recordings })));
     slot.current = 0;
     playAt(0);
   }

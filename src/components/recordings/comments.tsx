@@ -15,8 +15,6 @@ export type CommentsProps = {
   sectionId: string;
   comments: CommentView[];
   names: Record<string, string>;
-  userId: string;
-  isOwner: boolean;
   /** The recording last played or paused in this section; comments can be linked to its current moment. */
   active: ActiveRecording | null;
   titles: Map<string, string>;
@@ -24,7 +22,7 @@ export type CommentsProps = {
 };
 
 /** Section comments; a comment may point at a moment ("Kayıt 2 · 0:12") that seeks the player. */
-export function Comments({ sectionId, comments, names, userId, isOwner, active, titles, onSeek }: CommentsProps) {
+export function Comments({ sectionId, comments, names, active, titles, onSeek }: CommentsProps) {
   const [body, setBody] = useState('');
   const [link, setLink] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,11 +74,9 @@ export function Comments({ sectionId, comments, names, userId, isOwner, active, 
                 )}
                 <p className="whitespace-pre-wrap">{c.body}</p>
               </div>
-              {(isOwner || c.author_id === userId) && (
-                <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={tr.comments.delete} disabled={pending} onClick={() => remove(c.id)}>
-                  <Trash2 aria-hidden className="size-4" />
-                </Button>
-              )}
+              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={tr.comments.delete} disabled={pending} onClick={() => remove(c.id)}>
+                <Trash2 aria-hidden className="size-4" />
+              </Button>
             </li>
           ))}
         </ul>

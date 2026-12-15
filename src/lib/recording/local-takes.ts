@@ -5,7 +5,8 @@ export type LocalTake = {
   id: string;
   teamId: string;
   songId: string;
-  sectionId: string;
+  /** null: a recording of the whole song. */
+  sectionId: string | null;
   sectionName: string;
   mime: string;
   label: string | null;

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { appendChunk, createTake, finishTake, liveTakes, takeLockName } from '@/lib/recording/local-takes';
 import { uploadTake } from '@/lib/recording/upload-take';
 import { browserUploadDeps, notifyTakesChanged } from '@/lib/recording/client-upload';
+import { claimAudioSession, releaseAudioSession } from '@/lib/audio/session';
 import { formatTime, pickMimeType } from '@/lib/recording/media';
 import type { UploadTarget } from '@/components/recordings/file-upload-button';
 import type { PlanLimits } from '@/lib/plans';
@@ -48,10 +49,12 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
     onError(null);
     const mime = typeof MediaRecorder === 'undefined' ? null : pickMimeType((t) => MediaRecorder.isTypeSupported(t));
     if (!mime || !navigator.mediaDevices?.getUserMedia) return onError(tr.recordings.unsupportedBrowser);
+    claimAudioSession('play-and-record');
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
+      releaseAudioSession('play-and-record');
       return onError(tr.recordings.micDenied);
     }
 
@@ -106,6 +109,7 @@ export function Recorder({ target, limits, onError }: { target: UploadTarget; li
   async function finish(s: Session) {
     clearInterval(s.tick);
     s.stream.getTracks().forEach((t) => t.stop());
+    releaseAudioSession('play-and-record');
     void s.wakeLock?.release().catch(() => {});
     session.current = null;
     setPhase('uploading');

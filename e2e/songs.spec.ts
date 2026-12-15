@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { addSection, createSong, createTeam, sectionRow, settle, setupTeamWithMember, signIn, uniqueEmail } from './helpers';
 
 test('create songs up to the free limit; the fourth shows the limit dialog', async ({ page }) => {
@@ -66,6 +66,57 @@ test('song fields and sections autosave and keep order', async ({ page }) => {
   await expect(page).not.toHaveURL(songUrl);
   await page.goto(songUrl);
   await expect(sectionRow(page, 'Nakarat').getByLabel('Akorlar')).toHaveValue('F G Am');
+});
+
+test('sections are dragged into a new order, by mouse and by touch; a member deletes one', async ({ browser }) => {
+  const { owner, member } = await setupTeamWithMember(browser, 'Sürükleme Grubu');
+  await createSong(owner, 'Sıralı');
+  for (const [i, kind] of ['intro', 'verse', 'verse', 'chorus'].entries()) {
+    await addSection(owner, kind);
+    await expect(owner.getByTestId('section-row')).toHaveCount(i + 1);
+  }
+  const titles = (p: Page) => p.getByTestId('section-row').getByRole('heading', { level: 3 });
+  await expect(titles(owner)).toHaveText(['Giriş', 'Verse 1', 'Verse 2', 'Nakarat']);
+  await expect(owner.getByLabel('Bölüm adı')).toHaveCount(0);
+
+  // Mouse: the chorus goes to the top.
+  await owner.setViewportSize({ width: 1280, height: 2600 });
+  const handle = (p: Page, name: string) => p.getByRole('button', { name: `${name} bölümünü sürükle` });
+  const from = (await handle(owner, 'Nakarat').boundingBox())!;
+  const to = (await handle(owner, 'Giriş').boundingBox())!;
+  await owner.mouse.move(from.x + 20, from.y + 20);
+  await owner.mouse.down();
+  await owner.mouse.move(from.x + 20, from.y - 40, { steps: 5 });
+  await owner.mouse.move(to.x + 20, to.y + 10, { steps: 15 });
+  await owner.mouse.up();
+  await expect(titles(owner)).toHaveText(['Nakarat', 'Giriş', 'Verse 1', 'Verse 2']);
+
+  // The other member sees it live, and it survives a reload.
+  await member.goto(owner.url());
+  await expect(titles(member)).toHaveText(['Nakarat', 'Giriş', 'Verse 1', 'Verse 2']);
+
+  // Touch on a phone-sized page: the intro goes below the first verse.
+  const phone = await (await browser.newContext({ storageState: await member.context().storageState(), hasTouch: true, isMobile: true, viewport: { width: 390, height: 3600 } })).newPage();
+  await phone.goto(owner.url());
+  await expect(titles(phone)).toHaveCount(4);
+  const a = (await handle(phone, 'Giriş').boundingBox())!;
+  const b = (await handle(phone, 'Verse 1').boundingBox())!;
+  const cdp = await phone.context().newCDPSession(phone);
+  const x = a.x + 20;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: a.y + 20 }] });
+  for (let i = 1; i <= 15; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: a.y + 20 + ((b.y - a.y + 20) * i) / 15 }] });
+    await phone.waitForTimeout(20);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(titles(phone)).toHaveText(['Nakarat', 'Verse 1', 'Giriş', 'Verse 2']);
+  await expect(titles(owner)).toHaveText(['Nakarat', 'Verse 1', 'Giriş', 'Verse 2'], { timeout: 5_000 });
+
+  // A member deletes a section the owner added; the owner sees it go.
+  member.once('dialog', (d) => d.accept());
+  await sectionRow(member, 'Giriş').getByRole('button', { name: 'Bölümü sil' }).click();
+  await expect(titles(member)).toHaveText(['Nakarat', 'Verse 1', 'Verse 2']);
+  await expect(titles(owner)).toHaveText(['Nakarat', 'Verse 1', 'Verse 2'], { timeout: 5_000 });
 });
 
 test('concurrent edits never overwrite silently', async ({ browser }) => {
@@ -147,11 +198,11 @@ test('lyric ideas: add, select one, permissions', async ({ browser }) => {
   await expect(ideas.filter({ has: owner.getByText('Seçilen', { exact: true }) })).toHaveCount(1);
   await expect(ideas.filter({ has: owner.getByText('Seçilen', { exact: true }) })).toContainText('Birinci fikir');
 
-  // Member: can select and add, cannot edit or delete the owner's ideas.
+  // Member: can select, add and delete, cannot edit the owner's ideas.
   await member.goto(owner.url());
   const mVerse = sectionRow(member, 'Verse');
   const ownerIdea = mVerse.getByTestId('lyric-idea').filter({ hasText: 'İkinci fikir' });
-  await expect(ownerIdea.getByRole('button', { name: 'Sil' })).toHaveCount(0);
+  await expect(ownerIdea.getByRole('button', { name: 'Sil' })).toBeVisible();
   await expect(ownerIdea.getByRole('button', { name: 'Düzenle' })).toHaveCount(0);
   await ownerIdea.getByRole('button', { name: 'Seçilen yap' }).click();
   await expect(mVerse.getByTestId('lyric-idea').first()).toContainText('İkinci fikir');
@@ -176,7 +227,7 @@ test('lyric ideas: add, select one, permissions', async ({ browser }) => {
   await member.context().close();
 });
 
-test('trash: owner restores within the limit; members have no trash', async ({ browser }) => {
+test('trash: restore within the limit; members trash and restore too', async ({ browser }) => {
   const { owner, member, teamUrl } = await setupTeamWithMember(browser, 'Geri Al Grubu');
   for (const t of ['A şarkısı', 'B şarkısı', 'C şarkısı']) await createSong(owner, t);
 
@@ -203,8 +254,14 @@ test('trash: owner restores within the limit; members have no trash', async ({ b
   await expect(owner.getByRole('dialog', { name: 'Şarkı sınırına ulaştın' })).toBeVisible();
 
   await member.goto(teamUrl);
-  await expect(member.getByRole('link', { exact: true, name: 'Çöp kutusu' })).toHaveCount(0);
-  expect((await member.goto(`${new URL(teamUrl).pathname}/trash`))?.status()).toBe(404);
+  await member.getByRole('link', { exact: true, name: 'B şarkısı' }).click();
+  await expect(member.getByLabel('Şarkı adı')).toHaveValue('B şarkısı');
+  member.once('dialog', (d) => d.accept());
+  await member.getByRole('button', { name: 'Çöpe taşı' }).click();
+  await expect(member.getByRole('link', { exact: true, name: 'B şarkısı' })).toHaveCount(0);
+  await member.getByRole('link', { exact: true, name: 'Çöp kutusu' }).click();
+  await member.getByTestId('trash-row').filter({ hasText: 'B şarkısı' }).getByRole('button', { name: 'Geri al' }).click();
+  await expect(member.getByRole('link', { exact: true, name: 'B şarkısı' })).toBeVisible();
 
   await owner.context().close();
   await member.context().close();

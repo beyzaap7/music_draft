@@ -1,6 +1,7 @@
 import type { PlanLimits } from '@/lib/plans';
 
-const RECORD_PREFERENCE = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'] as const;
+// AAC in mp4 plays on every phone; webm/opus does not play on older iPhones, so it is the fallback.
+const RECORD_PREFERENCE = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'] as const;
 
 /** MIME types the server accepts (matches the bucket allowlist and recording_ext in SQL). */
 export const ACCEPTED_MIME = [
@@ -9,7 +10,7 @@ export const ACCEPTED_MIME = [
 
 export const ACCEPT_ATTR = '.m4a,.mp3,.wav,.webm,audio/*';
 
-/** First recording format the browser supports: webm/opus, else mp4 (iOS Safari). */
+/** First recording format the browser supports, most widely playable first. */
 export function pickMimeType(isSupported: (t: string) => boolean): string | null {
   return RECORD_PREFERENCE.find((t) => isSupported(t)) ?? null;
 }

@@ -10,7 +10,8 @@ import { ACCEPT_ATTR, validateRecording } from '@/lib/recording/media';
 import type { PlanLimits } from '@/lib/plans';
 import { tr } from '@/lib/i18n/tr';
 
-export type UploadTarget = { teamId: string; songId: string; sectionId: string; sectionName: string };
+/** sectionId null: a recording of the whole song. */
+export type UploadTarget = { teamId: string; songId: string; sectionId: string | null; sectionName: string };
 
 /** Picks an audio file, keeps a local copy, then sends it. */
 export function FileUploadButton({ target, limits, onError }: { target: UploadTarget; limits: PlanLimits; onError: (msg: string | null) => void }) {

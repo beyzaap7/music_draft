@@ -15,6 +15,12 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
   const origin = siteUrl((await headers()).get('origin'));
   const next = safeNext(String(formData.get('next') ?? ''), origin);
   const supabase = await createServerClient();
+  // A login form left open in another tab: this browser is already signed in, so no email is needed.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) redirect(next);
+
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: `${origin}${next}`, shouldCreateUser: true },
@@ -23,8 +29,10 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
   return { sent: true };
 }
 
-export async function signOut() {
+/** Signs out this browser only; the user's other devices stay signed in. */
+export async function signOut(formData: FormData) {
+  const next = safeNext(String(formData.get('next') ?? ''), siteUrl((await headers()).get('origin')));
   const supabase = await createServerClient();
-  await supabase.auth.signOut();
-  redirect('/login');
+  await supabase.auth.signOut({ scope: 'local' });
+  redirect(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`);
 }

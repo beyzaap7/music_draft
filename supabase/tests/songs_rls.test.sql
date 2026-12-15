@@ -1,7 +1,7 @@
 -- pgTAP tests for songs, sections, lyric ideas: permissions, song limit, trash.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(50);
 
 -- Fixtures (as postgres): owner a1, members a2 + a3, stranger a4; free team T.
 insert into auth.users (id, instance_id, aud, role, email) values
@@ -37,8 +37,6 @@ select lives_ok($$ insert into public.songs (team_id, title) values ('10000000-0
 select lives_ok($$ insert into public.songs (team_id, title) values ('10000000-0000-0000-0000-000000000001', 'S3') $$, 'third song');
 select throws_ok($$ insert into public.songs (team_id, title) values ('10000000-0000-0000-0000-000000000001', 'S4') $$,
   'P0001', 'song_limit_reached', 'fourth song rejected on free plan');
-select throws_ok($$ select public.trash_song((select id from public.songs where title = 'S1')) $$,
-  'P0001', 'not_owner', 'member cannot trash song');
 select throws_ok($$ update public.songs set deleted_at = now() where title = 'S1' $$, '42501', null, 'member cannot write deleted_at');
 select lives_ok($$ update public.songs set title = 'S1 new', key = 'Am', bpm = 92, status = 'demo' where title = 'S1' $$, 'member edits song fields');
 select is((select updated_by from public.songs where title = 'S1 new'), '00000000-0000-0000-0000-0000000000a2'::uuid, 'updated_by set on edit');
@@ -82,10 +80,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select lives_ok($$ insert into public.sections (song_id, kind) select id, 'bridge' from public.songs where title = 'S2' $$, 'member2 adds bridge');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 delete from public.sections where kind = 'bridge';
-select is((select count(*)::int from public.sections where kind = 'bridge'), 1, 'member cannot delete another member''s section');
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
-delete from public.sections where kind = 'bridge';
-select is((select count(*)::int from public.sections where kind = 'bridge'), 0, 'creator deletes own section');
+select is((select count(*)::int from public.sections where kind = 'bridge'), 0, 'member deletes another member''s section');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 delete from public.sections where kind = 'chorus';
 select is((select count(*)::int from public.sections where kind = 'chorus'), 0, 'owner deletes any section');
@@ -111,21 +106,17 @@ select public.select_lyric((select id from public.lyric_ideas where body = 'L2')
 select is((select string_agg(body, ',') from public.lyric_ideas where is_selected), 'L2', 'selecting one unselects the other');
 select public.select_lyric((select id from public.lyric_ideas where body = 'L2'), false);
 select is((select count(*)::int from public.lyric_ideas where is_selected), 0, 'unselect leaves none selected');
-delete from public.lyric_ideas where body = 'L1b';
-select is((select count(*)::int from public.lyric_ideas where body = 'L1b'), 1, 'member cannot delete another''s lyric');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 delete from public.lyric_ideas where body = 'L1b';
 select is((select count(*)::int from public.lyric_ideas where body = 'L1b'), 0, 'owner deletes any lyric');
 
--- ===== Section with someone else's lyric cannot be deleted by a non-owner =====
+-- ===== Section with someone else's lyric can be deleted by any member =====
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
 insert into public.sections (song_id, kind) select id, 'outro' from public.songs where title = 'S2';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 insert into public.lyric_ideas (section_id, body) select id, 'kept' from public.sections where kind = 'outro';
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
-select throws_ok($$ delete from public.sections where kind = 'outro' $$, 'P0001', 'section_has_others_lyrics', 'creator cannot delete a section holding others'' lyrics');
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-select lives_ok($$ delete from public.sections where kind = 'outro' $$, 'owner can delete it');
+select lives_ok($$ delete from public.sections where kind = 'outro' $$, 'member deletes a section holding others'' lyrics');
 
 -- ===== save_field compare-and-set =====
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);

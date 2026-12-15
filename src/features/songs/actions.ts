@@ -124,11 +124,19 @@ export async function moveSection(sectionId: string, dir: -1 | 1): Promise<Actio
   return failure(error);
 }
 
+/** Puts a section at a 0-based index of its song (drag and drop). */
+export async function placeSection(sectionId: string, index: number): Promise<ActionResult> {
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc('place_section', { p_section: sectionId, p_index: index });
+  refresh();
+  return failure(error);
+}
+
 export async function deleteSection(sectionId: string): Promise<ActionResult> {
   const supabase = await createServerClient();
   const { data, error } = await supabase.from('sections').delete().eq('id', sectionId).select('id');
   refresh();
-  if (!error && !data?.length) return { error: tr.errors.not_owner };
+  if (!error && !data?.length) return { error: tr.errors.generic };
   return failure(error);
 }
 
@@ -160,7 +168,7 @@ export async function deleteLyric(lyricId: string): Promise<ActionResult> {
   const supabase = await createServerClient();
   const { data, error } = await supabase.from('lyric_ideas').delete().eq('id', lyricId).select('id');
   refresh();
-  if (!error && !data?.length) return { error: tr.errors.not_owner };
+  if (!error && !data?.length) return { error: tr.errors.generic };
   return failure(error);
 }
 

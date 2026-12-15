@@ -1,11 +1,13 @@
 import type { NoteEvent } from '@/lib/audio/voicing';
+import { claimAudioSession, releaseAudioSession } from '@/lib/audio/session';
 
-export type AudioCtxLike = Pick<AudioContext, 'currentTime' | 'destination' | 'createOscillator' | 'createGain' | 'close'>;
+export type AudioCtxLike = Pick<AudioContext, 'currentTime' | 'destination' | 'createOscillator' | 'createGain' | 'close' | 'resume'>;
 export type Playback = { stop(): void; done: Promise<void> };
 
 const ATTACK = 0.02;
 const RELEASE = 0.1;
-const PEAK = 0.15;
+// Split over the notes of a chord, so the sum never clips; loud enough for phone speakers.
+const PEAK = 0.5;
 
 let current: Playback | null = null;
 
@@ -19,7 +21,16 @@ function defaultCtx(): AudioCtxLike {
 /** Plays note events with simple triangle voices. Starting a new playback stops the previous one. */
 export function playEvents(events: NoteEvent[], makeCtx: () => AudioCtxLike = defaultCtx): Playback {
   current?.stop();
-  const ctx = makeCtx();
+  claimAudioSession('playback');
+  let ctx: AudioCtxLike;
+  try {
+    ctx = makeCtx();
+  } catch (e) {
+    releaseAudioSession('playback');
+    throw e;
+  }
+  // iOS Safari starts contexts suspended; resume must be called inside the tap that started playback.
+  void ctx.resume().catch(() => {});
   const t0 = ctx.currentTime + 0.05;
   const perStart = new Map<number, number>();
   for (const e of events) perStart.set(e.start, (perStart.get(e.start) ?? 0) + 1);
@@ -51,6 +62,7 @@ export function playEvents(events: NoteEvent[], makeCtx: () => AudioCtxLike = de
       stopped = true;
       clearTimeout(timer);
       void ctx.close();
+      releaseAudioSession('playback');
       if (current === playback) current = null;
       finish();
     },

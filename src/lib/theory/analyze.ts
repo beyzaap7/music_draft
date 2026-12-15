@@ -3,7 +3,6 @@ import { chordFit, estimateKey, keyLabel, parseKey, type Fit, type KeyEstimate, 
 import { contrastScore, type ContrastInput, type MelodyRange, type RhythmDensity } from '@/lib/theory/contrast';
 import { suggestFor, type Suggestion } from '@/lib/theory/suggest';
 import type { SectionDetail } from '@/features/songs/queries';
-import { tr } from '@/lib/i18n/tr';
 
 export type SectionInput = {
   id: string;
@@ -74,7 +73,7 @@ export function estimateNote(a: SongAnalysis): EstimateNote | null {
 export function toSectionInput(s: SectionDetail): SectionInput {
   return {
     id: s.id,
-    name: s.label || tr.sections.kinds[s.kind] || s.kind,
+    name: s.name,
     kind: s.kind,
     chords: s.chords,
     barsPerChord: s.bars_per_chord,

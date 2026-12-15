@@ -34,3 +34,9 @@ test('recording and comment verbs', () => {
   expect(formatActivity({ verb: 'recording_selected', target }, 'Deniz')).toBe('Deniz, Gece Treni · Verse 2 için bir kayıt seçti');
   expect(formatActivity({ verb: 'comment_added', target }, 'Deniz')).toBe('Deniz, Gece Treni · Verse 2 bölümüne yorum yazdı');
 });
+
+test('whole-song recordings name only the song', () => {
+  const songOnly = { song_title: 'Gece Treni' };
+  expect(formatActivity({ verb: 'recording_added', target: songOnly }, 'Deniz')).toBe('Deniz, Gece Treni için tam şarkı kaydı ekledi');
+  expect(formatActivity({ verb: 'recording_selected', target: songOnly }, 'Deniz')).toBe('Deniz, Gece Treni için bir tam şarkı kaydı seçti');
+});

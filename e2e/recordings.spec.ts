@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { addSection, createSong, createTeam, localEnv, sectionRow, setupTeamWithMember, signIn, uniqueEmail, uploadRecording } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { addSection, createSong, createTeam, localEnv, sectionRow, setupTeamWithMember, signIn, toneWav, uniqueEmail, uploadRecording } from './helpers';
 
 test('storage cleanup cron requires the secret', async ({ request }) => {
   const denied = await request.get('/api/cron/storage-cleanup', { maxRedirects: 0 });
@@ -9,7 +9,7 @@ test('storage cleanup cron requires the secret', async ({ request }) => {
   expect(typeof (await ok.json()).removed).toBe('number');
 });
 
-test('upload, play, select and delete recordings with permissions', async ({ browser }) => {
+test('upload, play, select and delete recordings; members delete too', async ({ browser }) => {
   const { owner, member } = await setupTeamWithMember(browser, 'Kayıt Grubu');
   await createSong(owner, 'Kayıtlı Şarkı');
   await addSection(owner, 'verse');
@@ -36,11 +36,11 @@ test('upload, play, select and delete recordings with permissions', async ({ bro
   await expect(ownerRow.getByTestId('recording-item').first()).toContainText('Kayıt 2');
   await expect(ownerRow.getByTestId('recording-item').first()).toContainText('Seçilen');
 
-  // Member sees the recordings but cannot delete the owner's.
+  // Member sees the recordings and may delete any of them.
   await member.goto(owner.url());
   const memberRow = sectionRow(member, 'Verse');
   await expect(memberRow.getByTestId('recording-item')).toHaveCount(2);
-  await expect(memberRow.getByRole('button', { name: 'Kaydı sil' })).toHaveCount(0);
+  await expect(memberRow.getByRole('button', { name: 'Kaydı sil' })).toHaveCount(2);
 
   // A member's own recording can be deleted by the owner.
   await uploadRecording(member, 'Verse');
@@ -49,6 +49,38 @@ test('upload, play, select and delete recordings with permissions', async ({ bro
   owner.once('dialog', (d) => d.accept());
   await ownerRow.getByTestId('recording-item').filter({ hasText: 'Kayıt 3' }).getByRole('button', { name: 'Kaydı sil' }).click();
   await expect(ownerRow.getByTestId('recording-item')).toHaveCount(2);
+
+  member.once('dialog', (d) => d.accept());
+  await memberRow.getByTestId('recording-item').filter({ hasText: 'Kayıt 2' }).getByRole('button', { name: 'Kaydı sil' }).click();
+  await expect(memberRow.getByTestId('recording-item')).toHaveCount(1);
+  await expect(ownerRow.getByTestId('recording-item')).toHaveCount(1, { timeout: 5_000 });
+});
+
+test('whole-song recordings: upload and record without any section, shared live, anyone deletes', async ({ browser }) => {
+  const { owner, member } = await setupTeamWithMember(browser, 'Tam Kayıt Grubu');
+  await createSong(owner, 'Bütün');
+  await member.goto(owner.url());
+  const region = (p: Page) => p.getByRole('region', { name: 'Tam şarkı kayıtları' });
+  const items = (p: Page) => region(p).getByTestId('recording-item');
+
+  await region(member).getByLabel('Dosya yükle').setInputFiles(toneWav());
+  await expect(items(member)).toHaveCount(1);
+  await expect(items(owner)).toHaveCount(1, { timeout: 5_000 });
+  await expect(owner.getByTestId('activity-feed')).toContainText('Bütün için tam şarkı kaydı ekledi', { timeout: 5_000 });
+  const src = await items(owner).first().locator('audio').getAttribute('src');
+  expect((await owner.request.get(src!)).status()).toBe(200);
+
+  await region(owner).getByRole('button', { name: 'Kayıt al' }).click();
+  await owner.waitForTimeout(2000);
+  await region(owner).getByRole('button', { name: 'Durdur' }).click();
+  await expect(items(owner)).toHaveCount(2);
+  await items(owner).filter({ hasText: 'Kayıt 2' }).getByRole('button', { name: 'Seç', exact: true }).click();
+  await expect(items(owner).first()).toContainText('Seçilen');
+
+  await expect(items(member)).toHaveCount(2, { timeout: 5_000 });
+  member.once('dialog', (d) => d.accept());
+  await items(member).filter({ hasText: 'Kayıt 2' }).getByRole('button', { name: 'Kaydı sil' }).click();
+  await expect(items(member)).toHaveCount(1);
 });
 
 test('a non-audio file is rejected and nothing is listed', async ({ page }) => {
@@ -91,7 +123,7 @@ test('record in the browser; a failed upload stays on the device until it is ret
   // The audio can always be saved to the device.
   const download = page.waitForEvent('download');
   await page.getByTestId('pending-take').getByRole('button', { name: 'İndir' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^Verse-.*\.webm$/);
+  expect((await download).suggestedFilename()).toMatch(/^Verse-.*\.(m4a|webm)$/);
 
   await page.unroute('**/storage/v1/object/recordings/**');
   await page.getByTestId('pending-take').getByRole('button', { name: 'Tekrar dene' }).click();
@@ -133,11 +165,11 @@ test('comments: linked to a moment of a recording, permissions', async ({ browse
   await expect(plain).toBeVisible();
   await expect(plain.getByRole('button', { name: /Kayıt/ })).toHaveCount(0);
 
-  // Member cannot delete the owner's comment; the owner can delete the member's.
+  // Everyone can delete every comment.
   await member.goto(owner.url());
   const memberRow = sectionRow(member, 'Verse');
   await expect(memberRow.getByTestId('comment')).toHaveCount(2);
-  await expect(memberRow.getByRole('button', { name: 'Yorumu sil' })).toHaveCount(0);
+  await expect(memberRow.getByRole('button', { name: 'Yorumu sil' })).toHaveCount(2);
   await memberRow.getByPlaceholder('Yorum yaz…').fill('bence de');
   await memberRow.getByRole('button', { name: 'Gönder' }).click();
   await expect(memberRow.getByTestId('comment')).toHaveCount(3);

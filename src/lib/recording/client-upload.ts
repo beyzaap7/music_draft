@@ -17,6 +17,7 @@ export function browserUploadDeps(): UploadDeps {
     begin: (t, sizeBytes) =>
       beginRecording({
         id: t.id,
+        songId: t.songId,
         sectionId: t.sectionId,
         sizeBytes,
         durationSec: Math.max(0.1, t.durationSec ?? 0.1),

@@ -169,14 +169,14 @@ isOneToOne: false
                   ]
                 },"recordings": {
                   Row: {
-                    "author_id": string | null,"created_at": string,"duration_sec": number,"id": string,"is_selected": boolean,"label": string | null,"mime": string,"section_id": string,"size_bytes": number,"song_id": string,"status": string,"storage_path": string,"team_id": string,"updated_at": string
+                    "author_id": string | null,"created_at": string,"duration_sec": number,"id": string,"is_selected": boolean,"label": string | null,"mime": string,"section_id": string | null,"size_bytes": number,"song_id": string,"status": string,"storage_path": string,"team_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id"?: string | null,"created_at"?: string,"duration_sec": number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime": string,"section_id": string,"size_bytes": number,"song_id": string,"status"?: string,"storage_path": string,"team_id": string,"updated_at"?: string
+                    "author_id"?: string | null,"created_at"?: string,"duration_sec": number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime": string,"section_id"?: string | null,"size_bytes": number,"song_id": string,"status"?: string,"storage_path": string,"team_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_id"?: string | null,"created_at"?: string,"duration_sec"?: number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime"?: string,"section_id"?: string,"size_bytes"?: number,"song_id"?: string,"status"?: string,"storage_path"?: string,"team_id"?: string,"updated_at"?: string
+                    "author_id"?: string | null,"created_at"?: string,"duration_sec"?: number,"id"?: string,"is_selected"?: boolean,"label"?: string | null,"mime"?: string,"section_id"?: string | null,"size_bytes"?: number,"song_id"?: string,"status"?: string,"storage_path"?: string,"team_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -306,7 +306,7 @@ isOneToOne: false
 { Args: { "p_bars": number,"p_chords": string,"p_expected_bars": number,"p_expected_chords": string,"p_id": string }; Returns: Json
                            },
 "begin_recording":
-{ Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number }; Returns: {
+{ Args: { "p_duration": number,"p_id"?: string,"p_label": string,"p_mime": string,"p_section": string,"p_size": number,"p_song"?: string }; Returns: {
               "id": string,"storage_path": string
             }[]
                            },
@@ -339,6 +339,9 @@ isOneToOne: false
                            },
 "peek_invite":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"place_section":
+{ Args: { "p_index": number,"p_section": string }; Returns: undefined
                            },
 "purge_trash":
 { Args: Record<PropertyKey, never>; Returns: undefined
