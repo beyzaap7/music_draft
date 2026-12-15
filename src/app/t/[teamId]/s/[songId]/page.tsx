@@ -6,6 +6,7 @@ import { SongHeader } from '@/components/songs/song-header';
 import { SectionTable } from '@/components/songs/section-table';
 import { PendingTakes } from '@/components/recordings/pending-takes';
 import { FullSongPlayer } from '@/components/recordings/full-song-player';
+import { SongRecordings } from '@/components/recordings/song-recordings';
 import { HarmonyAssistant } from '@/components/theory/harmony-assistant';
 import { getProvider } from '@/lib/ai/provider';
 import { tr } from '@/lib/i18n/tr';
@@ -19,22 +20,21 @@ export default async function SongPage({ params }: PageProps<'/t/[teamId]/s/[son
     return (
       <div className="flex flex-col gap-2">
         <p>{tr.songs.trashedNotice}</p>
-        {ctx.isOwner && (
-          <Link href={`/t/${teamId}/trash`} className="text-primary underline-offset-4 hover:underline">
-            {tr.songs.goToTrash}
-          </Link>
-        )}
+        <Link href={`/t/${teamId}/trash`} className="text-primary underline-offset-4 hover:underline">
+          {tr.songs.goToTrash}
+        </Link>
       </div>
     );
   }
 
   return (
     <>
-      <SongHeader teamId={teamId} song={detail.song} isOwner={ctx.isOwner} />
+      <SongHeader teamId={teamId} song={detail.song} />
       <FullSongPlayer sections={detail.sections} />
+      <SongRecordings teamId={teamId} songId={detail.song.id} recordings={detail.recordings} names={detail.names} limits={detail.limits} />
       <PendingTakes songId={detail.song.id} />
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <SectionTable detail={detail} teamId={teamId} userId={ctx.userId} isOwner={ctx.isOwner} />
+        <SectionTable detail={detail} teamId={teamId} userId={ctx.userId} />
         <HarmonyAssistant
           teamId={teamId}
           song={detail.song}

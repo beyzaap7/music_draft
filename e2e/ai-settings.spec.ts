@@ -19,11 +19,22 @@ const teamIdOf = (page: Page) => new URL(page.url()).pathname.split('/')[2];
 
 test('explains a suggestion', async ({ page }) => {
   const panel = await songWithVerse(page, 'AI Grubu');
-  await panel.getByLabel('Tarz (isteğe bağlı)').fill('akustik');
   await panel.getByRole('button', { name: 'AI ile açıkla' }).first().click();
   await expect(panel.getByText(/Örnek açıklama/)).toBeVisible();
   await expect(panel.getByText('Bugün 1/10 AI önerisi kullanıldı')).toBeVisible();
   await expect(panel.getByText(/sağlayıcı gönderilen akor ve sözleri eğitimde kullanabilir/)).toBeVisible();
+});
+
+test('a style asks the AI for advice in that style', async ({ page }) => {
+  const panel = await songWithVerse(page, 'Tarz Grubu');
+  const submit = panel.getByRole('button', { name: 'Tarza göre öner' });
+  await expect(submit).toBeDisabled();
+  await panel.getByLabel('Tarz').fill('akustik');
+  await panel.getByLabel('Tarz').press('Enter');
+  await expect(panel.getByText(/Örnek açıklama \(akustik\)/)).toBeVisible();
+  await panel.getByLabel('Tarz').fill('metal');
+  await submit.click();
+  await expect(panel.getByText(/Örnek açıklama \(metal\)/)).toBeVisible();
 });
 
 test('AI limit opens the Pro dialog', async ({ page }) => {

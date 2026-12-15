@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AuthShell } from '@/components/auth-shell';
 import { JoinTeamForm } from '@/components/join-team-form';
+import { SignedInAs } from '@/components/signed-in-as';
 import { createServerClient } from '@/lib/supabase/server';
 import { inviteErrorMessage } from '@/lib/invite-errors';
 import { tr } from '@/lib/i18n/tr';
@@ -35,6 +36,7 @@ export default async function InvitePage({ params }: PageProps<'/invite/[token]'
       ) : (
         <JoinTeamForm token={token} />
       )}
+      <SignedInAs next={`/invite/${token}`} />
     </AuthShell>
   );
 }

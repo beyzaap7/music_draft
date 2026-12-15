@@ -4,8 +4,9 @@ import { PLAN_LIMITS } from '@/lib/plans';
 const MB = 1024 * 1024;
 const limits = PLAN_LIMITS.free;
 
-test('pickMimeType prefers webm/opus and falls back to mp4 on iOS', () => {
-  expect(pickMimeType(() => true)).toBe('audio/webm;codecs=opus');
+test('pickMimeType prefers AAC/mp4, which plays on every phone', () => {
+  expect(pickMimeType(() => true)).toBe('audio/mp4;codecs=mp4a.40.2');
+  expect(pickMimeType((t) => t.startsWith('audio/webm'))).toBe('audio/webm;codecs=opus');
   expect(pickMimeType((t) => t === 'audio/mp4')).toBe('audio/mp4');
   expect(pickMimeType(() => false)).toBeNull();
 });

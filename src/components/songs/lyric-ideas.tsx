@@ -6,12 +6,13 @@ import { addLyric, deleteLyric, selectLyric } from '@/features/songs/actions';
 import type { LyricIdea } from '@/features/songs/queries';
 import { AutosaveField } from '@/components/songs/autosave-field';
 import { Button } from '@/components/ui/button';
+import { announceTeamChange } from '@/features/realtime/realtime-refresher';
 import { tr } from '@/lib/i18n/tr';
 
-type Props = { sectionId: string; lyrics: LyricIdea[]; names: Record<string, string>; userId: string; isOwner: boolean };
+type Props = { sectionId: string; lyrics: LyricIdea[]; names: Record<string, string>; userId: string };
 
-/** Lyric ideas of a section: selected one first; anyone selects, only the author edits, author or owner deletes. */
-export function LyricIdeas({ sectionId, lyrics, names, userId, isOwner }: Props) {
+/** Lyric ideas of a section: selected one first; anyone selects, only the author edits, anyone deletes. */
+export function LyricIdeas({ sectionId, lyrics, names, userId }: Props) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
@@ -24,6 +25,13 @@ export function LyricIdeas({ sectionId, lyrics, names, userId, isOwner }: Props)
     startTransition(async () => {
       const res = await fn();
       setError(res.error ?? null);
+    });
+
+  const remove = (id: string) =>
+    run(async () => {
+      const res = await deleteLyric(id);
+      if (!res.error) announceTeamChange();
+      return res;
     });
 
   function submit(e: React.FormEvent) {
@@ -69,13 +77,11 @@ export function LyricIdeas({ sectionId, lyrics, names, userId, isOwner }: Props)
                     {editing === l.id ? tr.lyrics.done : tr.lyrics.edit}
                   </Button>
                 )}
-                {(mine || isOwner) && (
-                  <Button type="button" variant="ghost" size="sm" className="h-11" disabled={pending}
-                    onClick={() => window.confirm(tr.lyrics.confirmDelete) && run(() => deleteLyric(l.id))}>
-                    <Trash2 aria-hidden className="size-4" />
-                    {tr.lyrics.delete}
-                  </Button>
-                )}
+                <Button type="button" variant="ghost" size="sm" className="h-11" disabled={pending}
+                  onClick={() => window.confirm(tr.lyrics.confirmDelete) && remove(l.id)}>
+                  <Trash2 aria-hidden className="size-4" />
+                  {tr.lyrics.delete}
+                </Button>
               </div>
             </li>
           );

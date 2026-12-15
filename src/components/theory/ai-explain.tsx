@@ -19,15 +19,22 @@ type Props = {
   chordsText: string;
   style: string;
   onLimit: () => void;
+  /** Button text. */
+  label?: string;
+  disabled?: boolean;
+  /** Fields shown before the button; Enter in them submits. */
+  children?: React.ReactNode;
 };
 
-/** "AI ile açıkla" for one suggestion; the reply is shown as plain text. */
-export function AiExplain({ teamId, songId, sectionId, compareId, kind, chordsText, style, onLimit }: Props) {
+/** AI explanation form for one suggestion; the reply is shown as plain text. */
+export function AiExplain({ teamId, songId, sectionId, compareId, kind, chordsText, style, onLimit, label = tr.ai.explain, disabled, children }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ reply: AiReply; used: number; limit: number } | null>(null);
 
-  function explain() {
+  function explain(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending || disabled) return;
     startTransition(async () => {
       let res;
       try {
@@ -51,12 +58,13 @@ export function AiExplain({ teamId, songId, sectionId, compareId, kind, chordsTe
 
   return (
     <div className="flex flex-col gap-2">
-      <div>
-        <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={explain}>
+      <form onSubmit={explain} className="flex flex-col items-start gap-2">
+        {children}
+        <Button type="submit" variant="outline" className="h-11" disabled={pending || disabled}>
           <Sparkles aria-hidden className="size-4" />
-          {pending ? tr.ai.loading : tr.ai.explain}
+          {pending ? tr.ai.loading : label}
         </Button>
-      </div>
+      </form>
       <div aria-live="polite" className="flex flex-col gap-1 text-sm">
         {result && (
           <>

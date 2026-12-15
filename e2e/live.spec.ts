@@ -14,13 +14,12 @@ test('changes by one member appear for the other without reloading', async ({ br
   await expect(sectionRow(owner, 'Nakarat')).toBeVisible({ timeout: 5_000 });
 
   // Owner edits chords → member sees them; member's own unsaved text is kept.
-  // By position: once the label autosaves, the row is no longer titled "Nakarat".
-  const memberLabel = member.getByTestId('section-row').nth(1).getByLabel('Bölüm adı');
-  await memberLabel.fill('Büyük nakarat');
+  const memberChords = sectionRow(member, 'Nakarat').getByLabel('Akorlar');
+  await memberChords.fill('F C');
   await sectionRow(owner, 'Verse').getByLabel('Akorlar').fill('Am G');
   await sectionRow(owner, 'Verse').getByLabel('Akorlar').press('Tab');
   await expect(sectionRow(member, 'Verse').getByLabel('Akorlar')).toHaveValue('Am G', { timeout: 5_000 });
-  await expect(memberLabel).toHaveValue('Büyük nakarat');
+  await expect(memberChords).toHaveValue('F C');
   await settle(member);
 
   // Member's lyric idea shows up in the owner's recent activity.

@@ -2,6 +2,20 @@
 
 Production runs on **Vercel** (Next.js) and **Supabase cloud** (Postgres + Auth). Region: Frankfurt (`eu-central-1`).
 
+## Go live checklist
+
+Do these in order; details are in the numbered sections below.
+
+1. `npx supabase db push`, then `npx supabase migration list`: every local migration is on the remote (§1).
+2. Dashboard → Database → Extensions: `pg_cron` is enabled (§1).
+3. Auth: Site URL + Redirect URLs, both email templates, custom SMTP (§2).
+4. Vercel: all environment variables from the table, with `AI_PROVIDER=gemini` and a real `AI_API_KEY` (§3).
+   Redeploy after changing variables.
+5. Open the live URL, sign in, create the band's team. Copy the team id from the address bar
+   (`/t/<team-id>`) and mark it pro in the SQL editor:
+   `update public.teams set plan = 'pro' where id = '<team-id>';`
+6. Settings page (`Ayarlar`) shows the Pro limits. Run the smoke test (§4), then invite the band.
+
 ## 1. Database
 
 Either let the Supabase GitHub integration apply `supabase/migrations` on every push to `main`

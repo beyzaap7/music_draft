@@ -18,7 +18,9 @@ function code(message: string | undefined): string {
 export async function beginRecording(input: {
   /** The device's take id; reused as the recording id so repeated begins are idempotent. */
   id: string;
-  sectionId: string;
+  songId: string;
+  /** null: a recording of the whole song. */
+  sectionId: string | null;
   sizeBytes: number;
   durationSec: number;
   mime: string;
@@ -26,12 +28,14 @@ export async function beginRecording(input: {
 }): Promise<{ id: string; path: string } | { error: string }> {
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc('begin_recording', {
-    p_section: input.sectionId,
+    // Generated types mark it as non-null; null means p_song is the target.
+    p_section: input.sectionId as string,
     p_size: input.sizeBytes,
     p_duration: input.durationSec,
     p_mime: input.mime,
     p_label: input.label as string,
     p_id: input.id,
+    ...(input.sectionId === null ? { p_song: input.songId } : {}),
   });
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) return { error: code(error?.message) };

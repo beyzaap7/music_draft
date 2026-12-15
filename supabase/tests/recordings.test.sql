@@ -158,19 +158,10 @@ select throws_ok($$ insert into public.comments (section_id, recording_id, body)
 select throws_ok($$ insert into public.comments (section_id, body) values ('30000000-0000-0000-0000-000000000001', '   ') $$,
   '23514', null, 'blank comment rejected');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
-delete from public.comments;
-select is((select count(*)::int from public.comments), 1, 'member cannot delete others comment');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
 select is_empty($$ select 1 from public.comments $$, 'stranger sees no comments');
 
--- ===== Section delete protects others' recordings =====
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
-select throws_ok($$ delete from public.sections where id = '30000000-0000-0000-0000-000000000001' $$,
-  'P0001', null, 'member cannot delete a section holding others recordings');
-
 -- ===== Recording delete and storage cleanup queue =====
-delete from public.recordings where id = '40000000-0000-0000-0000-000000000001';
-select ok(exists(select 1 from public.recordings where id = '40000000-0000-0000-0000-000000000001'), 'member cannot delete others recording');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 delete from public.recordings where id = (select id from ids where name = 'r1');
 select ok(not exists(select 1 from public.recordings where id = (select id from ids where name = 'r1')), 'owner deletes a member recording');

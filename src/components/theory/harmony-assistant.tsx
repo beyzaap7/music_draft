@@ -156,6 +156,37 @@ export function HarmonyAssistant({
         </div>
       </div>
 
+      {aiEnabled && suggestions.length > 0 && (
+        <div className="rounded-lg border p-3">
+          <AiExplain
+            key={`${target.id}:${compare?.id ?? ''}:${suggestions[0].kind}:${suggestions[0].chordsText}`}
+            teamId={teamId}
+            songId={song.id}
+            sectionId={target.id}
+            compareId={compare?.id ?? null}
+            kind={suggestions[0].kind}
+            chordsText={suggestions[0].chordsText}
+            style={style}
+            label={tr.ai.styleSubmit}
+            disabled={!style.trim()}
+            onLimit={() => setLimitOpen(true)}
+          >
+            <label htmlFor={styleId} className="text-xs font-medium text-muted-foreground">
+              {tr.ai.style}
+            </label>
+            <input
+              id={styleId}
+              value={style}
+              maxLength={60}
+              placeholder={tr.ai.stylePlaceholder}
+              onChange={(e) => setStyle(e.target.value)}
+              className="h-11 w-full rounded-lg border border-input bg-background px-2"
+            />
+            <p className="text-xs text-muted-foreground">{tr.ai.styleFor(kindTitle(suggestions[0]))}</p>
+          </AiExplain>
+        </div>
+      )}
+
       {suggestions.length === 0 ? (
         <p className="text-sm text-muted-foreground">{canSuggestFrom(target.chords) ? tr.theory.noSuggestions : tr.theory.suggestionsBlocked}</p>
       ) : (
@@ -187,25 +218,7 @@ export function HarmonyAssistant({
         ))
       )}
 
-      {suggestions.length > 0 &&
-        (aiEnabled ? (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={styleId} className="text-xs font-medium text-muted-foreground">
-              {tr.ai.style}
-            </label>
-            <input
-              id={styleId}
-              value={style}
-              maxLength={60}
-              placeholder={tr.ai.stylePlaceholder}
-              onChange={(e) => setStyle(e.target.value)}
-              className="h-11 rounded-lg border border-input bg-background px-2"
-            />
-            <p className="text-xs text-muted-foreground">{tr.ai.trainingNotice}</p>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">{tr.ai.off}</p>
-        ))}
+      {suggestions.length > 0 && <p className="text-xs text-muted-foreground">{aiEnabled ? tr.ai.trainingNotice : tr.ai.off}</p>}
       <LimitDialog open={limitOpen} onClose={() => setLimitOpen(false)} reason="ai" limit={aiLimit} />
     </aside>
   );

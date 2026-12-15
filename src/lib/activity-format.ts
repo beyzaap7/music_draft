@@ -7,6 +7,9 @@ export function formatActivity(row: ActivityRow, actorName: string): string {
   const t = row.target ?? {};
   const song = String(t.song_title ?? '');
   const kind = String(t.kind ?? '');
+  // Whole-song recordings have no section in their target.
+  if (!kind && row.verb === 'recording_added') return tr.activity.songRecordingAdded(actorName, song);
+  if (!kind && row.verb === 'recording_selected') return tr.activity.songRecordingSelected(actorName, song);
   const section = (t.label as string | null | undefined) || tr.sections.kinds[kind] || kind;
   const fn = Object.hasOwn(tr.activity.verbs, row.verb) ? tr.activity.verbs[row.verb] : undefined;
   return fn ? fn(actorName, song, section) : tr.activity.fallback(actorName);

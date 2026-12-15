@@ -10,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { SONG_STATUSES } from '@/lib/field-rules';
 import { tr } from '@/lib/i18n/tr';
 
-/** Song title, key, BPM and status, all autosaved; owner can move the song to the trash. */
-export function SongHeader({ teamId, song, isOwner }: { teamId: string; song: SongDetail['song']; isOwner: boolean }) {
+/** Song title, key, BPM and status, all autosaved; any member can move the song to the trash. */
+export function SongHeader({ teamId, song }: { teamId: string; song: SongDetail['song'] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -29,12 +29,10 @@ export function SongHeader({ teamId, song, isOwner }: { teamId: string; song: So
         <div className="flex-1">
           <AutosaveField table="songs" id={song.id} field="title" value={song.title} label={tr.songs.titleLabel} hideLabel className="h-12 font-heading text-2xl font-semibold" />
         </div>
-        {isOwner && (
-          <Button type="button" variant="ghost" className="h-11" onClick={trash} disabled={pending}>
-            <Trash2 aria-hidden className="size-4" />
-            {tr.songs.trashSong}
-          </Button>
-        )}
+        <Button type="button" variant="ghost" className="h-11" onClick={trash} disabled={pending}>
+          <Trash2 aria-hidden className="size-4" />
+          {tr.songs.trashSong}
+        </Button>
       </div>
       <div className="grid grid-cols-3 gap-3 sm:max-w-md">
         <AutosaveField table="songs" id={song.id} field="key" value={song.key ?? ''} label={tr.songs.keyLabel} className="font-mono" />

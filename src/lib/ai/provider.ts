@@ -10,10 +10,14 @@ const DEFAULT_MODEL = { gemini: 'gemini-2.5-flash', groq: 'llama-3.3-70b-versati
 // Room for thinking models; flash models get thinking turned off (thinking tokens count against this cap).
 const MAX_TOKENS = 2048;
 
-const FAKE_REPLY = JSON.stringify({
-  explanation: 'Örnek açıklama: bu öneri bölümü tanıdık ama taze kılar.',
-  variations: ['Nakaratta davulu ikiye katla.', 'İlk satırı yalnızca gitarla başlat.'],
-});
+/** Canned reply for dev and e2e; names the requested style so its way through the prompt is visible. */
+function fakeReply(user: string): string {
+  const style = user.match(/^İstenen tarz: (.+)$/m)?.[1];
+  return JSON.stringify({
+    explanation: `Örnek açıklama${style ? ` (${style})` : ''}: bu öneri bölümü tanıdık ama taze kılar.`,
+    variations: ['Nakaratta davulu ikiye katla.', 'İlk satırı yalnızca gitarla başlat.'],
+  });
+}
 
 async function readJson(res: Response): Promise<unknown> {
   if (!res.ok) throw new Error(`ai_http_${res.status}`);
@@ -28,7 +32,7 @@ function requireText(text: unknown): string {
 /** The configured provider, or null when AI is off (no key, unknown provider). */
 export function getProvider(env: Env = process.env, fetchImpl: typeof fetch = fetch): AiProvider | null {
   const name = env.AI_PROVIDER || 'gemini';
-  if (name === 'fake') return { name: 'fake', complete: async () => FAKE_REPLY };
+  if (name === 'fake') return { name: 'fake', complete: async ({ user }) => fakeReply(user) };
   const key = env.AI_API_KEY;
   if (!key) return null;
 

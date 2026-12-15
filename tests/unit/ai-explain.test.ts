@@ -9,7 +9,7 @@ const CHORUS = '30000000-0000-0000-0000-000000000002';
 
 function section(id: string, kind: string, chords: string, lyrics: SectionDetail['lyrics'] = []): SectionDetail {
   return {
-    id, kind, label: null, position: 0, chords, bars_per_chord: 1, melody_range: null, rhythm_density: null,
+    id, kind, label: null, name: kind === 'verse' ? 'Verse' : 'Nakarat', position: 0, chords, bars_per_chord: 1, melody_range: null, rhythm_density: null,
     created_by: 'u', lyrics, recordings: [], comments: [],
   };
 }
@@ -23,6 +23,7 @@ const song: SongDetail = {
     ]),
     section(CHORUS, 'chorus', 'F G | Am'),
   ],
+  recordings: [],
   names: {},
   limits: PLAN_LIMITS.free,
 };

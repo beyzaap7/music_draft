@@ -13,14 +13,13 @@ export type RecordingItemProps = {
   recording: RecordingView;
   title: string;
   authorName: string;
-  canDelete: boolean;
   onError: (msg: string | null) => void;
   onTime?: (sec: number) => void;
 };
 
 /** One recording: title, author, length, native player, select and delete. The ref is its <audio>. */
 export const RecordingItem = forwardRef<HTMLAudioElement, RecordingItemProps>(function RecordingItem(
-  { recording, title, authorName, canDelete, onError, onTime },
+  { recording, title, authorName, onError, onTime },
   ref,
 ) {
   const [pending, startTransition] = useTransition();
@@ -68,11 +67,9 @@ export const RecordingItem = forwardRef<HTMLAudioElement, RecordingItemProps>(fu
         <Button type="button" variant={recording.is_selected ? 'ghost' : 'outline'} className="h-11" disabled={pending} onClick={toggleSelect}>
           {recording.is_selected ? tr.recordings.unselect : tr.recordings.select}
         </Button>
-        {canDelete && (
-          <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={tr.recordings.delete} disabled={pending} onClick={remove}>
-            <Trash2 aria-hidden className="size-4" />
-          </Button>
-        )}
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={tr.recordings.delete} disabled={pending} onClick={remove}>
+          <Trash2 aria-hidden className="size-4" />
+        </Button>
       </div>
     </li>
   );

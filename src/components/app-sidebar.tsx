@@ -6,7 +6,7 @@ import { TeamSwitcher } from '@/components/team-switcher';
 import type { TeamContext } from '@/features/teams/queries';
 import { tr } from '@/lib/i18n/tr';
 
-/** Dark side panel: team name, switcher, members and activity slots, settings link, trash link (owner), sign out. */
+/** Dark side panel: team name, switcher, members and activity slots, settings link, trash link, sign out. */
 export function AppSidebar({ ctx, members, activity }: { ctx: TeamContext; members?: ReactNode; activity?: ReactNode }) {
   return (
     <aside
@@ -29,15 +29,13 @@ export function AppSidebar({ ctx, members, activity }: { ctx: TeamContext; membe
         <Settings aria-hidden className="size-4" />
         {tr.settings.link}
       </Link>
-      {ctx.isOwner && (
-        <Link
-          href={`/t/${ctx.team.id}/trash`}
-          className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 outline-none"
-        >
-          <Trash2 aria-hidden className="size-4" />
-          {tr.trash.title}
-        </Link>
-      )}
+      <Link
+        href={`/t/${ctx.team.id}/trash`}
+        className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-sidebar-ring/50 outline-none"
+      >
+        <Trash2 aria-hidden className="size-4" />
+        {tr.trash.title}
+      </Link>
       <form action={signOut} className="mt-auto">
         <button
           type="submit"
