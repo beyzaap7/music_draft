@@ -40,3 +40,7 @@ test('whole-song recordings name only the song', () => {
   expect(formatActivity({ verb: 'recording_added', target: songOnly }, 'Deniz')).toBe('Deniz, Gece Treni için tam şarkı kaydı ekledi');
   expect(formatActivity({ verb: 'recording_selected', target: songOnly }, 'Deniz')).toBe('Deniz, Gece Treni için bir tam şarkı kaydı seçti');
 });
+
+test('a comment on the song itself names only the song', () => {
+  expect(formatActivity({ verb: 'comment_added', target: { song_title: 'Gece Treni' } }, 'Deniz')).toBe('Deniz, Gece Treni şarkısına yorum yazdı');
+});

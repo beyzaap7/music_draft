@@ -24,7 +24,7 @@ test('upload, play, select and delete recordings; members delete too', async ({ 
   expect((await owner.request.get(src!)).status()).toBe(200);
 
   // A live refresh (here: a comment) keeps the player's source, so playback is not reset.
-  await ownerRow.getByPlaceholder('Yorum yaz…').fill('ilk yorum');
+  await ownerRow.getByPlaceholder('Yorum veya not yaz…').fill('ilk yorum');
   await ownerRow.getByRole('button', { name: 'Gönder' }).click();
   await expect(ownerRow.getByTestId('comment')).toHaveCount(1);
   expect(await first.locator('audio').getAttribute('src')).toBe(src);
@@ -138,42 +138,44 @@ test('comments: linked to a moment of a recording, permissions', async ({ browse
   await createSong(owner, 'Yorumlu');
   await addSection(owner, 'verse');
   await uploadRecording(owner, 'Verse');
-  const row = sectionRow(owner, 'Verse');
+  const row = sectionRow(owner, 'Verse').getByTestId('recording-item');
+  await row.getByRole('button', { name: 'Yorum yap' }).click();
   await expect(row.getByText('Henüz yorum yok.')).toBeVisible();
 
   // Pausing the recording at 1 s offers to link the comment to that moment.
-  const audio = row.getByTestId('recording-item').first().locator('audio');
+  const audio = row.locator('audio');
   await audio.evaluate((a: HTMLAudioElement) => {
     a.currentTime = 1;
     a.dispatchEvent(new Event('pause'));
   });
   await expect(row.getByLabel('0:01 anına bağla')).toBeChecked();
-  await row.getByPlaceholder('Yorum yaz…').fill('girişi kısalt');
+  await row.getByPlaceholder('Yorum veya not yaz…').fill('girişi kısalt');
   await row.getByRole('button', { name: 'Gönder' }).click();
   const linked = row.getByTestId('comment').filter({ hasText: 'girişi kısalt' });
-  await expect(linked.getByRole('button', { name: 'Kayıt 1 · 0:01' })).toBeVisible();
+  await expect(linked.getByRole('button', { name: '0:01 anına git' })).toBeVisible();
 
   await audio.evaluate((a: HTMLAudioElement) => (a.currentTime = 0));
-  await linked.getByRole('button', { name: 'Kayıt 1 · 0:01' }).click();
+  await linked.getByRole('button', { name: '0:01 anına git' }).click();
   await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0.7);
 
   // A plain comment has no time chip.
   await row.getByLabel(/anına bağla/).uncheck();
-  await row.getByPlaceholder('Yorum yaz…').fill('nakarat güçlü');
+  await row.getByPlaceholder('Yorum veya not yaz…').fill('nakarat güçlü');
   await row.getByRole('button', { name: 'Gönder' }).click();
   const plain = row.getByTestId('comment').filter({ hasText: 'nakarat güçlü' });
   await expect(plain).toBeVisible();
-  await expect(plain.getByRole('button', { name: /Kayıt/ })).toHaveCount(0);
+  await expect(plain.getByRole('button', { name: /anına git/ })).toHaveCount(0);
 
   // Everyone can delete every comment.
   await member.goto(owner.url());
-  const memberRow = sectionRow(member, 'Verse');
+  const memberRow = sectionRow(member, 'Verse').getByTestId('recording-item');
+  await memberRow.getByRole('button', { name: '2 yorum' }).click();
   await expect(memberRow.getByTestId('comment')).toHaveCount(2);
   await expect(memberRow.getByRole('button', { name: 'Yorumu sil' })).toHaveCount(2);
-  await memberRow.getByPlaceholder('Yorum yaz…').fill('bence de');
+  await memberRow.getByPlaceholder('Yorum veya not yaz…').fill('bence de');
   await memberRow.getByRole('button', { name: 'Gönder' }).click();
   await expect(memberRow.getByTestId('comment')).toHaveCount(3);
-  await owner.reload();
+  await expect(row.getByTestId('comment')).toHaveCount(3, { timeout: 5_000 });
   await row.getByTestId('comment').filter({ hasText: 'bence de' }).getByRole('button', { name: 'Yorumu sil' }).click();
   await expect(row.getByTestId('comment')).toHaveCount(2);
 });

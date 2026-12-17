@@ -71,17 +71,23 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "at_sec": number | null,"author_id": string | null,"body": string,"created_at": string,"id": string,"recording_id": string | null,"section_id": string,"team_id": string
+                    "at_sec": number | null,"author_id": string | null,"body": string,"created_at": string,"id": string,"lyric_idea_id": string | null,"recording_id": string | null,"section_id": string | null,"song_id": string,"team_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at_sec"?: number | null,"author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"recording_id"?: string | null,"section_id": string,"team_id": string
+                    "at_sec"?: number | null,"author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"lyric_idea_id"?: string | null,"recording_id"?: string | null,"section_id"?: string | null,"song_id": string,"team_id": string
                   }
                   Update: {
-                    "at_sec"?: number | null,"author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"recording_id"?: string | null,"section_id"?: string,"team_id"?: string
+                    "at_sec"?: number | null,"author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"lyric_idea_id"?: string | null,"recording_id"?: string | null,"section_id"?: string | null,"song_id"?: string,"team_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "comments_lyric_idea_id_fkey"
+      columns: ["lyric_idea_id"]
+isOneToOne: false
+      referencedRelation: "lyric_ideas"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "comments_recording_id_fkey"
       columns: ["recording_id"]
 isOneToOne: false
@@ -92,6 +98,12 @@ isOneToOne: false
       columns: ["section_id"]
 isOneToOne: false
       referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "comments_song_id_fkey"
+      columns: ["song_id"]
+isOneToOne: false
+      referencedRelation: "songs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "comments_team_id_fkey"

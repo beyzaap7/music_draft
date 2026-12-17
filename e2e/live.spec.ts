@@ -49,7 +49,7 @@ test('recordings and comments appear live for the other member', async ({ browse
   await expect(sectionRow(member, 'Verse').getByTestId('recording-item')).toHaveCount(1, { timeout: 5_000 });
   await expect(member.getByTestId('activity-feed')).toContainText('Verse bölümüne kayıt ekledi', { timeout: 5_000 });
 
-  await sectionRow(member, 'Verse').getByPlaceholder('Yorum yaz…').fill('harika giriş');
+  await sectionRow(member, 'Verse').getByPlaceholder('Yorum veya not yaz…').fill('harika giriş');
   await sectionRow(member, 'Verse').getByRole('button', { name: 'Gönder' }).click();
   await expect(sectionRow(owner, 'Verse').getByTestId('comment')).toContainText('harika giriş', { timeout: 5_000 });
 
