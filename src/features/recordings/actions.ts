@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import { createServerClient } from '@/lib/supabase/server';
 import { drainStorageCleanup } from '@/features/recordings/storage-cleanup';
+import type { CommentTarget } from '@/lib/comments';
 import type { TablesInsert } from '@/lib/supabase/database.types';
 
 const KNOWN_ERRORS = [
@@ -74,20 +75,25 @@ export async function deleteRecording(id: string): Promise<{ error?: string }> {
 }
 
 export async function addComment(input: {
-  sectionId: string;
+  target: CommentTarget;
   body: string;
-  recordingId?: string;
+  /** Moment of the recording; ignored for other targets. */
   atSec?: number;
 }): Promise<{ error?: 'invalid' | 'generic' }> {
   const body = input.body.trim();
   if (!body || body.length > 2000) return { error: 'invalid' };
-  const atSec = input.recordingId && input.atSec !== undefined ? Math.min(600, Math.max(0, Math.round(input.atSec * 10) / 10)) : null;
+  const { target } = input;
+  const atSec = 'recordingId' in target && input.atSec !== undefined ? Math.min(600, Math.max(0, Math.round(input.atSec * 10) / 10)) : null;
   const supabase = await createServerClient();
   const { error } = await supabase.from('comments').insert({
-    section_id: input.sectionId,
+    ...('recordingId' in target
+      ? { recording_id: target.recordingId, at_sec: atSec }
+      : 'lyricIdeaId' in target
+        ? { lyric_idea_id: target.lyricIdeaId }
+        : 'sectionId' in target
+          ? { section_id: target.sectionId }
+          : { song_id: target.songId }),
     body,
-    recording_id: input.recordingId ?? null,
-    at_sec: atSec,
   } as TablesInsert<'comments'>);
   if (error) return { error: 'generic' };
   refresh();

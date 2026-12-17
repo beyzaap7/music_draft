@@ -27,7 +27,7 @@ export function SongRecordings({ teamId, songId, recordings, names, limits }: Pr
       ) : (
         <ul className="flex flex-col gap-2">
           {recordings.map((r) => (
-            <RecordingItem key={r.id} recording={r} title={titles.get(r.id)!} authorName={(r.author_id && names[r.author_id]) || '?'} onError={setError} />
+            <RecordingItem key={r.id} recording={r} title={titles.get(r.id)!} names={names} onError={setError} />
           ))}
         </ul>
       )}

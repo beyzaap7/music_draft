@@ -18,12 +18,13 @@ const song: SongDetail = {
   song: { id: 's', title: 'Song', key: 'Am', bpm: 90, status: 'draft', deleted_at: null },
   sections: [
     section(VERSE, 'verse', 'Am F C G', [
-      { id: 'l1', body: 'not chosen', is_selected: false, author_id: 'u', created_at: '1' },
-      { id: 'l2', body: 'chosen words', is_selected: true, author_id: 'u', created_at: '2' },
+      { id: 'l1', body: 'not chosen', is_selected: false, author_id: 'u', created_at: '1', comments: [] },
+      { id: 'l2', body: 'chosen words', is_selected: true, author_id: 'u', created_at: '2', comments: [] },
     ]),
     section(CHORUS, 'chorus', 'F G | Am'),
   ],
   recordings: [],
+  comments: [],
   names: {},
   limits: PLAN_LIMITS.free,
 };

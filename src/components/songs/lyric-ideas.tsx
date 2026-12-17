@@ -5,13 +5,14 @@ import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { addLyric, deleteLyric, selectLyric } from '@/features/songs/actions';
 import type { LyricIdea } from '@/features/songs/queries';
 import { AutosaveField } from '@/components/songs/autosave-field';
+import { CommentToggle } from '@/components/comments/comment-toggle';
 import { Button } from '@/components/ui/button';
 import { announceTeamChange } from '@/features/realtime/realtime-refresher';
 import { tr } from '@/lib/i18n/tr';
 
 type Props = { sectionId: string; lyrics: LyricIdea[]; names: Record<string, string>; userId: string };
 
-/** Lyric ideas of a section: selected one first; anyone selects, only the author edits, anyone deletes. */
+/** Lyric ideas of a section: selected one first; anyone selects, only the author edits, anyone deletes and comments. */
 export function LyricIdeas({ sectionId, lyrics, names, userId }: Props) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -82,6 +83,7 @@ export function LyricIdeas({ sectionId, lyrics, names, userId }: Props) {
                   <Trash2 aria-hidden className="size-4" />
                   {tr.lyrics.delete}
                 </Button>
+                <CommentToggle target={{ lyricIdeaId: l.id }} comments={l.comments} names={names} />
               </div>
             </li>
           );

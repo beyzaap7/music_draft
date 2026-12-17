@@ -27,10 +27,10 @@
 
 **Produces:** insertable columns `song_id, section_id, lyric_idea_id, recording_id, at_sec, body`; errors `comment_target_missing`, `comment_target_mismatch`, `recording_not_in_section`, `song_trashed`.
 
-- [ ] Write pgTAP tests: a member comments on the owner's lyric, section recording, whole-song recording (with `at_sec`), section and song; derived ids are right; stranger, mismatch, no target, two targets and trashed song fail; deleting a lyric or recording removes its comments; the activity target of a song comment is only `song_title`.
-- [ ] Run `npx supabase test db`; the new file fails.
-- [ ] Write the migration, apply it with `npx supabase migration up`, regenerate types, rerun: all pass.
-- [ ] Commit.
+- [x] Write pgTAP tests: a member comments on the owner's lyric, section recording, whole-song recording (with `at_sec`), section and song; derived ids are right; stranger, mismatch, no target, two targets and trashed song fail; deleting a lyric or recording removes its comments; the activity target of a song comment is only `song_title`.
+- [x] Run `npx supabase test db`; the new file fails.
+- [x] Write the migration, apply it with `npx supabase migration up`, regenerate types, rerun: all pass.
+- [x] Commit.
 
 ### Task 2: App
 **Files:** Create `src/lib/comments.ts`, `src/components/comments/comment-thread.tsx`, `src/components/comments/comment-toggle.tsx`, `tests/unit/comments.test.ts`, `e2e/comments.spec.ts`. Modify `queries.ts`, `recordings/actions.ts`, `activity-format.ts`, `tr.ts`, `recording-item.tsx`, `section-recordings.tsx`, `song-recordings.tsx`, `lyric-ideas.tsx`, `section-table.tsx`, the song page, and the affected e2e specs. Delete `src/components/recordings/comments.tsx`.
@@ -41,7 +41,7 @@
 - `addComment({ target: CommentTarget, body, atSec? })`
 - `<CommentThread target comments names time? onSeek? />`, `<CommentToggle>` with the same props
 
-- [ ] Write unit tests for `groupComments` and for the activity sentence of a song comment; see them fail; implement; see them pass.
-- [ ] Build the UI. Update e2e specs; add `e2e/comments.spec.ts` covering each target, live arrival, draft kept on close, and delete by another member.
-- [ ] Run `npx tsc --noEmit`, `npm run lint`, `npm test`, `npx playwright test`: all pass.
-- [ ] Commit.
+- [x] Write unit tests for `groupComments` and for the activity sentence of a song comment; see them fail; implement; see them pass.
+- [x] Build the UI. Update e2e specs; add `e2e/comments.spec.ts` covering each target, live arrival, draft kept on close, and delete by another member.
+- [x] Run `npx tsc --noEmit`, `npm run lint`, `npm test`, `npx playwright test`: all pass.
+- [x] Commit.
